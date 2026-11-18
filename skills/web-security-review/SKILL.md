@@ -173,9 +173,9 @@ For these, note the comment's existence in the finding ("주석으로 의도가 
 
 After the user reads the report, offer to fix findings one at a time. Start with Critical, then High. When fixing:
 - Keep changes minimal — fix the vulnerability without refactoring unrelated code
-- Add a short comment: `// Security: [reason] per security review`
-- Run any configured tests after each fix
-- Do not bundle unrelated findings into one commit
+- Comment only when the security reason is not evident from the code, and state that reason — not that a review asked for the change
+- Run the relevant configured tests once after the related fixes are in, not after every fix
+- Keep unrelated findings in separate commits
 
 **After each fix, verify the patch was applied correctly:**
 1. Re-run the grep pattern from the reference file for that specific vulnerability (e.g., the SQL injection audit pattern).

@@ -19,7 +19,7 @@ Validate input once at its trust boundary and trust it inside; do not re-check v
 
 ## Stack & Environment
 
-- **Language**: PHP 8.1+
+- **Language**: PHP at the version the project pins (`composer.json`, CI, or runtime config)
 - **Database**: MySQL/MariaDB via PDO (prepared statements only)
 - **Architecture**: MVC or procedural depending on existing project structure
 - **No framework assumption** — adapt to the project's existing patterns
@@ -28,7 +28,7 @@ Validate input once at its trust boundary and trust it inside; do not re-check v
 
 ### Security First
 - Always use PDO prepared statements — never interpolate user input into queries
-- Escape all output with `htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`
+- Escape output for its sink: `htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` for HTML, `json_encode` for JSON, the matching encoder elsewhere
 - Validate and sanitize all input at the boundary
 - Use `password_hash()` / `password_verify()` for credentials
 - Regenerate session ID on privilege change (`session_regenerate_id(true)`)

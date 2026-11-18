@@ -42,7 +42,7 @@ Authentication/Session (Critical/High):
 - Rate limiting on login endpoints
 
 XSS/Output (High):
-- echo $var without htmlspecialchars() = finding
+- echo $var reaching HTML without escaping fit for that sink — trace the value to its entry point first; already escaped upstream or never attacker-controlled is not a finding
 - header() injection with user input
 
 CSRF (High):

@@ -60,7 +60,7 @@ with no reference there is reported as unreviewed, with its paths.
 - Brute force: check for rate limiting or lockout on login endpoints
 
 ### XSS & Output (High)
-- Unescaped output: any `echo $var` without `htmlspecialchars()` is a finding
+- Unescaped output: `echo $var` reaching HTML without escaping fit for that sink — trace the value back to its entry point first; one already escaped upstream or never attacker-controlled is not a finding
 - `header()` injection: user input in HTTP headers
 
 ### CSRF (High)

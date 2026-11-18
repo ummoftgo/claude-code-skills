@@ -344,4 +344,4 @@ If any finding overlaps with a security concern (SQL injection, XSS, hardcoded s
 defer to the `web-security-review` skill — do not fix security issues here.
 
 Fix quality findings one at a time: Performance → Duplication → CSS → Style → Comments.
-Keep each fix minimal. Run tests after each change.
+Keep each fix minimal. Run the relevant tests once after the related fixes are in.

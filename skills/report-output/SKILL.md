@@ -11,7 +11,7 @@ Deliver report-shaped output in the format that fits its purpose. Markdown wins 
 >
 > This skill is the **single owner of report file publishing** under `.tasks/reports/`. The review skills (`code-quality-review`, `web-security-review`, `branch-merge-review`) emit their findings inline by default and delegate here — passing a slug and a recommended format — only when the user explicitly asked for a saved report. They never choose a path or write the file themselves, so path selection, collision avoidance, and atomic publishing have exactly one implementation.
 
-> **Read-only mode (priority rule)**: If the user asked not to write anything ("수정하지 말고", "read-only", or a read-only sandbox), do not create report files. Emit the report inline as Markdown and state that HTML delivery requires file writes.
+> **Read-only mode (priority rule)**: If the user asked not to write anything ("수정하지 말고", "read-only", or a read-only sandbox), do not create report files. Emit the report inline as Markdown and state that HTML delivery requires file writes. A request that keeps the reviewed scope read-only but names a result file ("읽기 전용, 결과는 <path>에") is not this case: write the report to that named path only.
 
 ## Reference Files
 

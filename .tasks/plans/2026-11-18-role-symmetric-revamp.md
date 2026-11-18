@@ -1,0 +1,40 @@
+# 역할 대칭 개편 (새 모델·사용 내역 정합)
+
+목표: 주 모델(Claude Fable 5.2·Opus 5.5, GPT-6.2 Astra·Sol)의 공식 가이드와 2026-09-16 이후 세션 내역에 맞춰 스킬·에이전트·훅을 교정한다. Claude 단독, Codex 단독, 병용 어느 구성에서도, herdr 유무와 무관하게 같은 역할을 하게 한다.
+
+계획 원본과 근거: https://claude.ai/artifact/WPpWKYahRmspx9SmVboemy (Claude·Codex 4라운드 논의 원문 첨부). 이 문서는 사용자 결정과 진행 기록만 둔다.
+
+기준: `main` `4ce64c4`, 브랜치 `feat/role-symmetric-revamp`. 전체 테스트 457건 OK.
+
+범위 밖: 푸시, 사용자 홈 설치, 모델·effort 고정, Claude에게 구현을 맡기는 Codex용 스킬, `evidence-first-review` 최종 판정의 교차 패스.
+
+## 사용자 결정 (2026-11-18)
+
+1. 감독·워커 스킬을 추가한다. herdr·hc(herdr-core) 환경을 인지해 쓸 수 있게 하고, 없으면 내장 서브에이전트·CLI로 돈다.
+2. 훅은 자동 입력(압축 요약문·봇 템플릿)만 건너뛴다. 감독의 검토 배정에는 리마인더를 유지한다. 180자 조건은 뺀다.
+3. `web-parallel-dispatch`를 `plan-and-build` 참조로 합친다.
+4. 읽기 전용 검토에서도 경로가 지정된 결과 파일 하나는 쓴다.
+5. 개인 선호(커밋 메시지 형식, Codex fast 금지)는 개인 전역 규칙에만 둔다.
+6. 대표 요청 대조는 넓게 돌린다(요청 6개 × 모델 4개).
+7. 새 브랜치에 단계별로 커밋한다. main 병합·푸시·홈 설치는 따로 확인한다.
+8. 절대 표현 정비는 문제가 되는 문장만 한다.
+9. 교차 검토는 양방향 모두 기본으로 돌린다.
+10. Codex에 `claude-delegate`를 읽기 전용 검토만으로 넣는다.
+11. 사용자가 Codex 권한 프로필에 `api.anthropic.com`을 허용한다. 허용 뒤 Codex 방향을 실측한다.
+
+## 단계
+
+1. 지시문 충돌 교정
+2. 지시문 표현 정비(모델 이름 전제를 역할로, 상시 위임 문구 축소)
+3. 훅 발동 조건 축소
+4. 교차 검토 대칭화와 `claude-delegate`
+5. 본문 축약, `plan-and-build`의 계획 원본 재사용
+6. 설치 정리: `web-parallel-dispatch` 이관, `install.sh` 설치 대상 선택
+7. 감독·워커 스킬
+8. README 갱신과 대표 요청 대조
+
+단계마다 관련 테스트를 돌리고 Codex가 계획 대비 검토한 뒤 커밋한다.
+
+## 진행 기록
+
+- 1단계: 지정 결과 파일 예외(`evidence-first-review` §4, `report-output` 읽기 전용 규칙), 리뷰 이력 주석·건별 테스트 요구 제거(`web-security-review` Fixes, `code-quality-review` Step 5), `security-auditor`의 `echo` 즉시 결함 문구를 진입점 추적 기준으로, `php-backend-developer`의 PHP 8.1+ 고정과 일괄 `htmlspecialchars`를 프로젝트 런타임·싱크별 이스케이프로. `security-auditor`의 PHP 체크리스트는 `SecurityAuditorScopeTest`가 유지를 고정하고 있어 옮기지 않고 해당 한 줄만 고쳤다. 훅 문안의 "save reports"는 3단계에서 훅을 고칠 때 함께 맞춘다. 전체 457건 OK.
