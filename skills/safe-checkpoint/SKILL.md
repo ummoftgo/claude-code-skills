@@ -5,7 +5,7 @@ description: "Create safe, scoped Git checkpoints and resumable handoffs. Use wh
 
 # Safe Checkpoint
 
-Preserve the user's intended work without absorbing unrelated changes. Do not infer write authority from a request to inspect, verify, hand off, commit, or push; each action has its own boundary.
+Preserve the user's intended work without absorbing unrelated changes. A stage report that a worker sends its lead is also called a checkpoint in some projects; that is `lead-worker`, not this skill, unless it asks for a commit or a handoff. Do not infer write authority from a request to inspect, verify, hand off, commit, or push; each action has its own boundary.
 
 ## 1. Inspect before changing Git or handoff state
 

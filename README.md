@@ -90,6 +90,7 @@ rule은 두 플랫폼 모두 전역 범위에서만 설치합니다. Codex의 �
 | `report-output` | ✓ | ✓ | 리포트 출력 시 md/HTML 포맷 선택과 자체 완결형 HTML 리포트 생성 |
 | `codex-delegate` | ✓ | — | Claude에서 Codex로 위임 |
 | `claude-delegate` | — | ✓ (POSIX) | Codex에서 Claude로 읽기 전용 검토 위임 |
+| `lead-worker` | ✓ | ✓ | 감독이 워커에게 단계별로 일을 배정하고 보고를 받아 통합하는 절차. herdr·hc가 있으면 쓰고, 없으면 내장 서브에이전트나 CLI로 동작 |
 | `readable-ids` | ✓ | ✓ | 짧은 식별자에 사람이 읽을 수 있는 표식 부여, `.uniqid/` 레지스트리 |
 
 ### 트리거 예시

@@ -33,6 +33,7 @@ Windows 설치기는 WSL 경로를 대상으로 하지 않습니다. WSL 모드�
 | `code-quality-review` | ✓ | ✓ | “코드 품질 검토해줘” |
 | `branch-merge-review` | ✓ | ✓ | “머지 전에 브랜치 리뷰해줘” |
 | `web-browser-preview` | ✓ | ✓ | “브라우저에서 확인해줘” |
+| `lead-worker` | ✓ | ✓ | “감독으로서 워커에게 단계별로 맡겨줘” |
 | `codex-delegate` | ✓ | — | “Codex에게 검토를 위임해줘” |
 | `claude-delegate` | — | ✓ (POSIX) | “클로드에게 검토해줘” |
 

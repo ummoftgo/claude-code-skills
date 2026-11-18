@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lead and Worker"
+  short_description: "Assign staged work to workers, or carry out an assigned stage"
+  default_prompt: "Use $lead-worker to act as the lead for this work: brief each worker, hold stage authority, and accept results from their reports."
