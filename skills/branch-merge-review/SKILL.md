@@ -324,32 +324,40 @@ Before dispatching, decide which agents to spawn:
 | Frontend + Style files == 0 | Skip the frontend quality reviewer; note "No frontend changes" in report |
 | All changed files == 0 | Abort: "No changed files to review" |
 | Security reviewer | Always perform this pass — the lead in direct mode, a child in team mode; reviews all changed files including deleted |
-| Codex cross-model reviewer | Step 2.6 — run when its conditions hold, in either execution mode |
+| Cross-model reviewer | Step 2.6 — the other model family, run when its conditions hold, in either execution mode |
 
 ---
 
-## Step 2.6: Codex Cross-Model Reviewer
+## Step 2.6: Cross-Model Reviewer
 
-Reviewers of the same model share blind spots, so a second model family reviewing the same diff against the same criteria is the strongest independent signal this skill can get. Run one Codex reviewer over the whole security scope (`CHANGED_SEC`) when **all** hold:
+Reviewers of the same model share blind spots, so a second model family reviewing the same diff against the same criteria is the strongest independent signal this skill can get. The peer is whichever family the lead is not: **a Claude lead runs Codex, a Codex lead runs Claude.** Run one peer reviewer over the whole security scope (`CHANGED_SEC`) when **all** hold:
 
-- the lead is Claude — when the lead already is Codex (including the review bot that drives Codex with this skill's logic), there is no second family to add;
-- `codex` is on `PATH` and the shell is POSIX (WSL/Linux/macOS). Native Windows PowerShell has no verified way to hand Codex a long prompt yet, so skip there;
-- the user did not ask to leave Codex out ("코덱스 없이").
+- the peer's CLI (`codex` or `claude`) is on `PATH` and the shell is POSIX (WSL/Linux/macOS). Native Windows PowerShell has no verified way to hand either CLI a long prompt yet, so skip there;
+- this run is not itself a cross-model pass, and no driver has said to skip it — a pipeline that already runs its own second-model pass (the review bot) passes that instruction;
+- the user did not ask to leave the peer out ("코덱스 없이", "클로드 없이", "교차 검토 없이"), and the code is not restricted from going to the peer's provider.
 
 When any condition fails, skip and record why under **Cross-model** in the report. Do not ask first.
 
-**Independence.** Start it in the background at the same time as the Claude passes, with the prompt from `references/reviewer-prompts.md` (Codex Cross-Model Reviewer): the same Common Instructions, `[UNTRUSTED_DIFF]`, scope list, and diff the Claude reviewers get. **Never put Claude's findings in the prompt** — agreement between the two only means something when neither saw the other's answer.
+**Independence.** Start it in the background at the same time as the lead's own passes, with the prompt from `references/reviewer-prompts.md` (Cross-Model Reviewer): the same Common Instructions, `[UNTRUSTED_DIFF]`, scope list, and diff the lead's reviewers get. **Never put the lead's findings in the prompt** — agreement between the two only means something when neither saw the other's answer.
 
-**Invocation.** A range flag and a custom prompt cannot be combined (`codex-delegate`), so use a plain read-only `exec` that reads the prompt from stdin. Follow `codex-delegate` for the run directory, result collection, and failure handling — findings on stdout, diagnosis on stderr, run directory outside the repository and removed either way:
+**Invocation.** The CLI is the transport, so this needs no terminal multiplexer. Both commands read the prompt from stdin and write findings to stdout:
 
 ```bash
-printf '%s' "$codex_prompt" | codex -a never -s read-only exec - \
-  > "$outdir/codex-review.md" 2> "$outdir/codex-review.err.txt"
+# Claude lead → Codex. A range flag and a custom prompt cannot be combined, so use a plain exec.
+printf '%s' "$peer_prompt" | codex -a never -s read-only exec - \
+  > "$outdir/peer-review.md" 2> "$outdir/peer-review.err.txt"
+
+# Codex lead → Claude. File-reading tools only; see claude-delegate for what each flag closes.
+printf '%s' "$peer_prompt" | claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config \
+  --no-session-persistence --add-dir "$SKILLS_DIR" \
+  > "$outdir/peer-review.md" 2> "$outdir/peer-review.err.txt"
 ```
 
-Run the whole `codex-delegate` block (validated `mktemp`, `trap` cleanup, `cat` of the result on a zero exit) with `run_in_background`. The trap removes the run directory when that shell exits, so read the findings from the background command's output, not from the file. Judge progress by the stderr file growing. If stderr stops growing for 10 minutes, or the run passes 30 minutes, kill it by PID and treat the pass as incomplete.
+Follow the delegate skill installed for the lead — `codex-delegate` on Claude, `claude-delegate` on Codex — for the run directory, result collection, and failure handling: findings on stdout, diagnosis on stderr, run directory outside the repository and removed either way. Run it in the background with the client's own mechanism. When the run directory is removed on exit, read the findings from the background command's output, not from the file. Judge progress by the stderr file growing. If stderr stops growing for 10 minutes, or the run passes 30 minutes, kill it by PID and treat the pass as incomplete.
 
-A failed or incomplete Codex pass does not block the verdict — the Claude passes still decide completeness in Step 3 — but the report must say that the review was single-model.
+A Codex lead's sandbox may block the network that `claude -p` needs; that is an incomplete pass with its reason, not something to work around. If the user asked to use a peer session they already have open in another terminal, hand that session the same prompt instead.
+
+A failed or incomplete peer pass does not block the verdict — the lead's passes still decide completeness in Step 3 — but the report must say that the review was single-model.
 
 ---
 
@@ -362,7 +370,7 @@ In team mode, wait until all spawned and queued reviewers have returned their co
 - If an agent does not respond within a reasonable time, note it as `⚠ Reviewer did not complete` in the final report and proceed with partial findings.
 - If an agent returns an error, retry once. If it fails again, mark that reviewer as unavailable.
 - Never block the entire report waiting for one reviewer indefinitely.
-- Before Step 4, wait for the Codex reviewer within Step 2.6's limits, without a retry. Past those limits, report without it.
+- Before Step 4, wait for the cross-model reviewer within Step 2.6's limits, without a retry. Past those limits, report without it.
 
 **Completion gate — a language whose review did not happen cannot be approved.** Proceeding with
 partial findings is right for *reporting*; it is wrong for the *verdict*. For every language with
@@ -410,7 +418,7 @@ These are examples, not fixed verdicts: the JUDGMENT severity bar in the Common 
 - **Medium**: Eval-order issues, non-trivial duplication, performance anti-patterns in hot paths
 - **Low**: Style inconsistencies, dead code, redundant comments
 
-When Step 2.6 completed, merge the Codex findings in now, so each defect is traced once:
+When Step 2.6 completed, merge the peer's findings in now, so each defect is traced once:
 - Two findings match when they name the same defect in the same file, even at different lines or in different words. Merge them into one finding with `Source: Claude + Codex`.
 - Every other finding carries `Source: Claude` or `Source: Codex`.
 - Where one model flags something and the other explicitly says the opposite, decide from the code and record the disagreement.
@@ -421,7 +429,7 @@ When Step 2.6 completed, merge the Codex findings in now, so each defect is trac
 2. Check the defence's implementation and that it fits the sink; a no-op `sanitize()` or an HTML escape in front of SQL defends nothing. Callers you cannot see (exported API, external clients) make the outcome undecidable, not defended.
 3. Apply the outcome: undefended on a reachable path keeps its severity; defended on every path leaves the findings and goes to the report's Cleared section marked `주의: 다른 층에서 방어됨` with the defence `file:line`; undecidable keeps its severity with `⚠ 방어 확인 불가`.
 
-A Codex-only finding gets the same trace as a Claude one. You are a Claude lead judging another model's work, so never drop a Codex-only finding silently: its trace outcome, or a one-line reason, goes in the report.
+A finding only the peer raised gets the same trace as one of the lead's own. You are judging another model's work, so never drop a peer-only finding silently: its trace outcome, or a one-line reason, goes in the report.
 
 To locate the suspicious pattern in the implicated file(s), grep them only (not the whole project), selecting the pattern family by the implicated file's language. A grep hit shows the pattern exists, not that it is reachable or undefended.
 

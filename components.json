@@ -75,6 +75,12 @@
     },
     {
       "kind": "skill",
+      "name": "claude-delegate",
+      "source": "skills/claude-delegate",
+      "support": {"claude": {"posix": false, "windows": false}, "codex": {"posix": true, "windows": false}}
+    },
+    {
+      "kind": "skill",
       "name": "readable-ids",
       "source": "skills/readable-ids",
       "support": {"claude": {"posix": true, "windows": true}, "codex": {"posix": true, "windows": true}}

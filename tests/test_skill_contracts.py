@@ -699,10 +699,16 @@ class SkillContractTest(SkillReadingMixin, unittest.TestCase):
             "skills/branch-merge-review/references/consolidated-report-template.md"
         )
         self.assertIn("codex -a never -s read-only exec -", skill)
-        self.assertIn("Never put Claude's findings in the prompt", skill)
-        self.assertIn("Never add the Claude reviewers' findings", prompts)
-        # A Codex-only finding must not vanish under a Claude lead's judgement.
-        self.assertIn("never drop a Codex-only finding silently", skill)
+        # 리드가 Codex일 때의 반대 방향: 읽기 도구만 남기고 MCP 서버를 끊는다.
+        self.assertIn(
+            'claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config', skill
+        )
+        self.assertIn("a Claude lead runs Codex, a Codex lead runs Claude", skill)
+        self.assertIn("Never put the lead's findings in the prompt", skill)
+        self.assertIn("Never add the lead's own findings", prompts)
+        self.assertIn("do not start a cross-model pass of your own", prompts)
+        # 상대 모델만 낸 발견이 리드의 판정에서 조용히 사라지면 안 된다.
+        self.assertIn("never drop a peer-only finding silently", skill)
         self.assertIn("the report must say that the review was single-model", skill)
         self.assertIn("- **Source**: Claude + Codex | Claude | Codex", template)
 

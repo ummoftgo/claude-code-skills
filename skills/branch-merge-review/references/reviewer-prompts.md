@@ -336,12 +336,17 @@ Return a structured quality report following the code-quality-review report form
 
 ---
 
-## Codex Cross-Model Reviewer — SKILL.md Step 2.6
+## Cross-Model Reviewer — SKILL.md Step 2.6
 
-One Codex reviewer covers both quality and security over the whole `CHANGED_SEC` scope. It runs
-the same installed skills against the same criteria, so differences in what it finds come from
-the model, not from a looser brief. Pass the prompt on stdin (`codex ... exec -`). **Never add the
-Claude reviewers' findings** — an independent answer is the whole point.
+One reviewer from the other model family covers both quality and security over the whole
+`CHANGED_SEC` scope, against the same criteria, so differences in what it finds come from the
+model, not from a looser brief. Pass the prompt on stdin (`codex ... exec -` or `claude -p ...`).
+**Never add the lead's own findings** — an independent answer is the whole point.
+
+The template is the same in both directions except for one line. A Codex peer has a read-only
+shell and loads the skills by name. A Claude peer run through `claude-delegate` has only
+file-reading tools: replace the "Invoke and follow, by name" paragraph with the "Claude peer"
+paragraph below, and it reports tool-based checks as not run.
 
 **Prompt template**:
 ```
@@ -358,7 +363,7 @@ language/surface, and `web-security-review` with every reference its selection t
 these changes. Use only the audit/review steps; skip any "Offer Fixes" step. If a skill is not
 installed, say so in your report and review that dimension with your own general criteria.
 This is a first-time discovery review: do not invoke `branch-merge-review` or
-`evidence-first-review`.
+`evidence-first-review`, and do not start a cross-model pass of your own.
 Report quality findings only for non-deleted files; deleted files count for security only.
 
 Your scope — review ALL of these changed files (including deleted):
@@ -377,4 +382,15 @@ For each finding give: Severity (Critical / High / Medium / Low), Type (Security
 file:line, a 1–3 line evidence snippet, impact, and "Recommendation:" (no code changes).
 For each Critical/High, state its CONTEXT TRACE outcome. End with the Cleared list and the
 skills and references you actually loaded.
+```
+
+**Claude peer** — use in place of the "Invoke and follow, by name" paragraph:
+```
+You have file-reading tools only (Read, Grep, Glob) and no shell. Do not try to run git,
+linters, or tests; the TRUST AND WRITE STATE exports above do not apply to you. Read
+`[SKILLS_DIR]/code-quality-review/SKILL.md` and `[SKILLS_DIR]/web-security-review/SKILL.md`,
+then the reference each names for the changed languages and surfaces, and apply their review
+criteria by reading the code. Use only the audit/review steps; skip any "Offer Fixes" step.
+List every tool-based check those skills call for as not run. If a skill file is not readable,
+say so and review that dimension with your own general criteria.
 ```

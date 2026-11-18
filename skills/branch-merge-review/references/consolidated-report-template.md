@@ -11,7 +11,7 @@ Structure for the team leader's consolidated output (SKILL.md Step 5). The same 
 **Changed files reviewed**: N (Backend: X | Frontend: Y | Style: Z | Config: W | Deleted: D)
 **Execution**: Direct review | Team review
 **Reviewers**: [lead or actual child names, with quality/security responsibilities; do not invent independent reviewers]
-**Cross-model**: Codex completed | Codex skipped — [reason] | Codex incomplete — single-model review
+**Cross-model**: [Codex | Claude] completed | skipped — [reason] | incomplete — single-model review
 
 ## Executive Summary
 [2–3 sentences: overall quality and security posture, most critical findings]
@@ -67,7 +67,7 @@ Structure for the team leader's consolidated output (SKILL.md Step 5). The same 
 ---
 
 ## Cross-Model Agreement
-[Omit when Codex did not complete. Findings both models raised; findings only one raised, with any downgrade or dismissal reason; explicit disagreements and how they were decided]
+[Omit when the cross-model reviewer did not complete. Findings both models raised; findings only one raised, with any downgrade or dismissal reason; explicit disagreements and how they were decided]
 
 ---
 
@@ -77,7 +77,7 @@ Structure for the team leader's consolidated output (SKILL.md Step 5). The same 
 ---
 
 ## Appendix: Raw Reviewer Reports
-In direct mode, include only the Codex report; no child reports were produced. Omit the appendix when neither exists.
+In direct mode, include only the cross-model report; no child reports were produced. Omit the appendix when neither exists.
 > The consolidated sections above are authoritative. These are the unedited reviewer outputs for reference.
 
 ### Backend Quality Reviewer
@@ -89,6 +89,6 @@ In direct mode, include only the Codex report; no child reports were produced. O
 ### Frontend Quality Reviewer
 [Frontend quality report — or "Skipped: no frontend files changed"]
 
-### Codex Cross-Model Reviewer
-[Codex report — or the skip/incomplete reason]
+### Cross-Model Reviewer
+[The peer model's report — or the skip/incomplete reason]
 ```
