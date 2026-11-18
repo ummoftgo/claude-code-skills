@@ -14,7 +14,7 @@ Detect the active shell before using a snippet. On POSIX use `command -v`, `[ -f
 > **Read-only mode (priority rule).** If the user asked for a review **without changing anything** (e.g. "수정하지 말고 검토만", "read-only", review delegated under a read-only sandbox), then this skill must not write to the workspace:
 > - **Do not install** missing tools (no `npm install`, `composer require`, PHAR downloads, etc.). Run only the tools already present. Record the withheld install command as **`skipped-read-only`**, and the tool role it would have enabled as **`skipped-not-installed`** — the command was withheld, the check was impossible.
 > - **Do not modify code** and do not change worktree or Git state — findings and recommendations only.
-> - **Do not write any file into the workspace**, report files included. (Inline output is the default anyway — see Step 4; under a read-only constraint it is the *only* option, even if the user asks for a file. Say that a report file needs write permission.)
+> - **Do not write any file into the workspace**, report files included. (Inline output is the default anyway — see Step 4; under a read-only constraint it is the *only* option, even if the user asks for a file. Say that a report file needs write permission. The one exception is a result file whose path the user named explicitly while keeping the review itself read-only ("읽기 전용, 결과는 <path>에"): hand that path to `report-output`, which writes that one file and nothing else.)
 >
 > **Where the boundary is.** The workspace — the user's repository and anything under it — is what
 > must come out unchanged. A tool writing its own cache to a process-temporary directory outside

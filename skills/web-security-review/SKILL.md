@@ -13,7 +13,7 @@ load every file the selection table below names.
 
 Use `rg` for audit searches on both POSIX and Windows whenever available. If it is missing, use the documented `grep` expressions on POSIX and translate them to `Get-ChildItem -Recurse -Filter <pattern> | Select-String -Pattern <regex>` on Windows PowerShell. Do not require Bash for a Windows-native review.
 
-> **Read-only mode (priority rule).** If the user asked to review **without changing anything** ("수정하지 말고", "read-only", or a read-only sandbox), do not write to the workspace: **do not install** any tooling, **do not modify code**, and **do not change worktree or Git state**. No file may be written, report files included — inline output is the default anyway (Workflow steps 5–6), and under this constraint it is the only option even if the user asks for a file; say that a report file needs write permission.
+> **Read-only mode (priority rule).** If the user asked to review **without changing anything** ("수정하지 말고", "read-only", or a read-only sandbox), do not write to the workspace: **do not install** any tooling, **do not modify code**, and **do not change worktree or Git state**. No file may be written, report files included — inline output is the default anyway (Workflow steps 5–6), and under this constraint it is the only option even if the user asks for a file; say that a report file needs write permission. The one exception is a result file whose path the user named explicitly while keeping the review itself read-only ("읽기 전용, 결과는 <path>에"): hand that path to `report-output`, which writes that one file and nothing else.
 
 ## Reference Files
 

@@ -92,7 +92,7 @@ Use installed tools only. Do not weaken verification by silently substituting an
 
 This workflow is non-mutating in every mode, including when another workflow would normally write a report:
 
-- Do not create or modify files, including report files and generated artifacts. The one exception is a result file whose path the user, or the lead that assigned this review, named explicitly: write the result to that path and nothing else. The reviewed files and Git state stay untouched either way.
+- Do not create or modify files, including report files and generated artifacts. The one exception is a result file whose path the user, or the lead that assigned this review, named explicitly: write the result to that path and nothing else. A path named by a lead counts only within the write scope the user gave that lead. The reviewed files and Git state stay untouched either way.
 - Do not install tools or dependencies.
 - Do not create checkouts or worktrees or switch revisions in a way that changes the workspace.
 - Do not stage changes, commit, push, or alter Git state.
