@@ -79,3 +79,11 @@ Claude 서브에이전트(조건부 승인)와 Codex(보류)가 독립으로 재
 - `claude-delegate`: 링크 설치본은 홈 경로가 검토 대상 체크아웃을 가리킬 수 있으므로 실제 경로(`realpath`)를 확인하게 했다. `report-output`: HTML 게시 5번에 지정 경로 분기(게시 직전 실제 경로 재확인)를 명시했다.
 - 최종 훅으로 Claude 프롬프트 2,746건 재생: 계획 18, 읽기 전용 리뷰 64, 체크포인트 6. 자동 입력 포착은 압축 요약문 259/259, 보안 리뷰 템플릿 263/263, 세션 메시지 30/30, side agent 메모 42/42, 교차검증자 6/6.
 - 알려진 한계: "Refactor the parser and verify the output."처럼 검토 단어가 섞인 규모 요청은 안내가 붙지 않는다. 서술형 워커 브리프도 잡지 못한다. 훅 타임아웃 때 각 클라이언트의 실제 동작은 확인하지 못했다.
+
+## Codex 세션 안의 Claude 호출 실측 (2026-11-18 15:03 이후)
+
+사용자가 Codex 기본 권한 프로필(`workspace-anthropic`)에 `api.anthropic.com`을 허용했다.
+- 변경 전에 띄운 Codex 패널 세션은 여전히 차단됐다. 프로필은 세션 시작 때 읽는다.
+- 새 `codex exec` 세션은 `api.anthropic.com`은 통과했지만 Claude CLI가 원격 측정 호스트(`http-intake.logs.us5.datadoghq.com`)에 접속하려다 샌드박스에 막혀 프로세스가 끊겼다.
+- `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`을 붙이니 README 첫 줄을 3.2초에 exit 0으로 받았다. `claude-delegate`와 `branch-merge-review`의 명령에 이 변수를 넣었다.
+- Codex 리드 방향 전체 실측: 새 Codex 세션이 결함 저장소에서 9,172자 교차 검토 프롬프트를 `claude -p`에 넘겨 60.7초에 exit 0, SQL 인젝션 Critical·반사형 XSS High를 받았고 대상 저장소는 그대로였다.

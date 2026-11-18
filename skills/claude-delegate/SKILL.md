@@ -16,7 +16,8 @@ isolation, and verification, which this skill does not define — say so if the 
 ## The command
 
 ```bash
-printf '%s' "$prompt" | claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config \
+printf '%s' "$prompt" | CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config \
   --no-session-persistence --add-dir "$SKILLS_DIR"
 ```
 
@@ -32,6 +33,9 @@ Each flag closes a different gap, so keep all of them:
   Organization-managed settings still apply; where those add hooks, what they do is the
   organization's policy and outside what this command can promise.
 - `--no-session-persistence` keeps the run out of the user's session history.
+- `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` stops the CLI's telemetry and update requests.
+  Without it the CLI also contacts a telemetry host, and a Codex sandbox that allows only
+  `api.anthropic.com` kills the run on that connection before any answer arrives.
 - `--add-dir "$SKILLS_DIR"` is optional. Pass the directory holding the installed review skills
   when the prompt tells Claude to read `code-quality-review` or `web-security-review` by path.
   Whatever Claude reads there becomes its review criteria, so the directory must be a copy you
@@ -74,7 +78,8 @@ the first.
 - **`claude` is not on `PATH`, or it is not logged in.** Say so and stop; do not install or log in.
 - **The sandbox blocks the network.** `claude -p` sends the prompt to Anthropic's API, so a Codex
   sandbox that does not allow `api.anthropic.com` fails before any review starts. Report that the
-  destination must be allowed in the Codex permission profile. Do not bypass the sandbox to get
+  destination must be allowed in the Codex permission profile. A Codex session reads its profile
+  at start, so one opened before the change keeps failing until it is restarted. Do not bypass the sandbox to get
   around it.
 - **The code may not leave for another provider.** Delegating sends Anthropic the diff and any
   file under the working directory that the reviewer opens while tracing a finding, uncommitted

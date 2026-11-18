@@ -348,7 +348,8 @@ printf '%s' "$peer_prompt" | codex -a never -s read-only exec - \
   > "$outdir/peer-review.md" 2> "$outdir/peer-review.err.txt"
 
 # Codex lead → Claude. File-reading tools only; see claude-delegate for what each flag closes.
-printf '%s' "$peer_prompt" | claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config \
+printf '%s' "$peer_prompt" | CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config \
   --no-session-persistence --add-dir "$SKILLS_DIR" \
   > "$outdir/peer-review.md" 2> "$outdir/peer-review.err.txt"
 ```
