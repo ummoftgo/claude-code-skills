@@ -50,3 +50,12 @@
 - 5~7단계 Codex 검토: 차단 3건 반영. `report-output` Step 3B에 지정 경로 분기 명시(저장소 밖 임시 후보, 옆 잠금 없음, 교체 요청이 없으면 배타 생성). `claude-delegate`에 조직 관리 훅이 쓰기를 하는 환경이면 건너뛰는 조건 추가, `branch-merge-review`가 그 조건을 따르게 함. `lead-worker`에 리드가 지정하는 결과 경로는 사용자가 리드에게 준 쓰기 범위 안에서만이라는 조건과, `claude -p`는 읽기 전용 검토 단계에만 쓴다는 제한 추가.
 - 8단계(문서): README에 지원 구성 표, 새 모델 기준 가이드 대조 표, 훅의 자동 입력 처리 설명 추가. `security-auditor` 설명의 "자동 활성화" 문장 정정.
 - 마무리 점검: `lead-worker` 발동 조건에서 "단계·결과 위치·대기 지점을 적은 배정 메시지"를 빼고 스킬 이름을 적은 배정으로 좁혔다(리드가 브리프에 스킬 이름을 적는다). herdr·hc 행은 사용자나 프로젝트가 그 도구로 일하라고 했고 안내가 있을 때만 적용하고, 환경변수만 있거나 안내가 없으면 다음 행으로 넘어간다. herdr 경로 실측: 이 세션(HERDR_ENV=1)에서 `herdr agent prompt`로 Codex 패널에 §3 브리프를 보냈고, 워커가 조사만 하고 지정 결과 파일 하나를 쓴 뒤 멈췄으며 대상 저장소는 그대로였다. hc 경로는 이 환경에서 돌릴 수 없어 미검증이다. Windows 퇴역 제거 실측: main 버전 모듈로 임시 루트에 Codex 스킬을 설치한 뒤 새 모듈의 `-IncludeRetired` 열거와 `Remove-ManagedComponent`로 지워 남은 스킬 0개(`Remove-ManagedComponent`는 `kind`와 `name`만 읽는다). 최종 훅 로직으로 Claude 프롬프트 2,736건 재생: 계획 8, 읽기 전용 리뷰 64(감독 배정 29 + 일반 35), 체크포인트 6이고 압축 요약문·봇 프롬프트는 0건. 리뷰봇 형태 프롬프트도 건너뛴다. `quick_validate.py`: `lead-worker`·`claude-delegate`·`plan-and-build`·`report-output`·`branch-merge-review` 통과.
+- 8단계 대조 판별: 임시 프로젝트에 프로젝트 범위로 설치하고 새 Claude 세션을 한 건 열어 보니, 같은 이름의 스킬은 홈(`~/.claude/skills`)의 이전 사본이 로드됐다(`plan-and-build`에 `references/ambiguity-scan.md` 없음). 새 이름인 `lead-worker`만 프로젝트 사본이 보였다. 격리가 되지 않으므로 요청 6개 × 모델 4개 대조는 홈 설치 뒤에 돌린다.
+
+## 남은 일
+
+- 사용자 홈 설치(`bash uninstall.sh` 뒤 `bash install.sh`) 후 대표 요청 대조(요청 6 × 모델 4).
+- Codex 세션 안의 `claude -p` 실측. Codex 권한 프로필에 `api.anthropic.com` 허용이 선행 조건이다(13:15 기준 차단).
+- hc 경로의 `lead-worker` 실측.
+- `branch-merge-review`·`code-quality-review`·`codex-delegate` 본문 축약 여부(사용자 결정 대기).
+- main 병합과 푸시(사용자 확인 뒤).
