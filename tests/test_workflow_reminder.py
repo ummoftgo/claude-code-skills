@@ -253,10 +253,12 @@ class WorkflowReminderTest(unittest.TestCase):
                 self.assert_silent(prompt)
 
     def test_a_person_opening_like_a_template_is_still_heard(self) -> None:
-        self.assert_only_workflow(
+        for prompt in (
             "Review this change for security vulnerabilities. Do not modify files.",
-            "evidence-first-review",
-        )
+            "리뷰봇 프롬프트의 'stdin의 <context> 블록' 문구가 맞는지 수정하지 말고 검토해줘.",
+        ):
+            with self.subTest(prompt=prompt[:30]):
+                self.assert_only_workflow(prompt, "evidence-first-review")
 
     def test_a_lead_assignment_to_a_worker_still_gets_the_review_reminder(self) -> None:
         self.assert_only_workflow(
@@ -325,6 +327,12 @@ class WorkflowReminderTest(unittest.TestCase):
             },
             {"user_prompt": "감독: review_p577.md(P577 검토, 읽기 전용)를 진행해 주세요."},
             {"user_prompt": "Review this change for security vulnerabilities. Do not modify files."},
+            {"user_prompt": "리뷰봇의 'stdin의 <context> 블록' 문구를 수정하지 말고 검토해줘."},
+            {
+                "user_prompt": "당신은 OWASP 전문가입니다.\n"
+                '당신은 "보안" 역할로 코드 리뷰를 수행합니다.\n'
+                "stdin의 <context> 블록을 근거로 파일을 수정하지 말고 검토하세요."
+            },
             {
                 "user_prompt": '당신은 "보안" 역할로 코드 리뷰를 수행합니다. '
                 "stdin의 <context> 블록을 근거로 파일을 수정하지 말고 검토하세요."

@@ -27,7 +27,9 @@ Each flag closes a different gap, so keep all of them:
 - `--strict-mcp-config` with no `--mcp-config` drops every MCP server. Without it a configured
   filesystem server still offers write tools.
 - `--restricted` confines the file tools to the working directory plus `--add-dir`, and ignores
-  user and project settings, so the reviewer inherits no hooks or permissions.
+  user and project settings, so the reviewer inherits no personal hooks or permissions.
+  Organization-managed settings still apply; where those add hooks, what they do is the
+  organization's policy and outside what this command can promise.
 - `--no-session-persistence` keeps the run out of the user's session history.
 - `--add-dir "$SKILLS_DIR"` is optional. Pass the directory holding the installed review skills
   (for Codex, `~/.agents/skills` or the project's `.agents/skills`) when the prompt tells Claude

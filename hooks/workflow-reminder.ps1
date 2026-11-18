@@ -144,7 +144,7 @@ $automatedPrompts = @(
     @('Review this change for security vulnerabilities\.', 'Changed files (you may Read these'),
     @('당신은 코드리뷰 findings의 교차검증자입니다', '<FINDINGS>'),
     # The review bot opens with a persona that varies; its fixed body does not.
-    @('', 'stdin의 <context> 블록')
+    @('[^\n]*\n?당신은 "[^"\n]+"(?: 역할로 코드 리뷰를 수행합니다|의 2차\(누락 점검\) 리뷰어입니다)', 'stdin의 <context>')
 )
 
 function Test-AutomatedPrompt([string]$Prompt) {
