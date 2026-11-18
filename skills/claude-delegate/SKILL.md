@@ -71,6 +71,9 @@ the first.
   around it.
 - **The code may not leave for another provider.** Delegating sends the diff to Anthropic. When
   the user or the project has restricted that, do not run.
+- **Read-only cannot be vouched for.** If the organization's managed settings are known to add
+  hooks that write files or run commands under `claude -p`, treat the pass as unavailable and
+  report it skipped; the flags above do not switch managed hooks off.
 - **Native Windows PowerShell.** Passing a long prompt on stdin is unverified there; skip and say
   so. WSL works as POSIX.
 

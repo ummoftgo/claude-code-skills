@@ -287,7 +287,7 @@ rule은 두 플랫폼 모두 전역 범위에서만 설치합니다. Codex의 �
 
 #### 에이전트와 리뷰 스킬은 다른 층입니다
 
-`agents/security-auditor`는 스킬이 아니라 **서브에이전트**이며 description상 보안 검토 작업에서 자동 활성화됩니다. 그래서 보안 요청에서는 리뷰 스킬과 동시에 매칭될 수 있지만, 층이 다르므로 경쟁이 아닙니다 — **어느 스킬을 실행할지는 위 우선순위가 결정합니다.** `branch-merge-review`의 팀 검토는 이 에이전트를 띄우지 않고 `references/reviewer-prompts.md`의 인라인 persona로 리뷰어를 구성해 `web-security-review`를 호출시킵니다. `security-auditor`는 사용자가 직접 보안 감사를 위임할 때 쓰는 독립 실행 단위이며, Claude에서는 `web-security-review`를 사전 로드하고 Codex에서는 배정받은 스킬을 호출해 같은 참조 기준으로 점검합니다. 발견과 개선 가이드만 산출하고 코드를 수정하지 않습니다.
+`agents/security-auditor`는 스킬이 아니라 **서브에이전트**이며 보안 검토가 요청됐거나 보안에 민감한 변경에 독립 검토가 필요할 때 위임 대상이 됩니다. 그래서 보안 요청에서는 리뷰 스킬과 동시에 매칭될 수 있지만, 층이 다르므로 경쟁이 아닙니다 — **어느 스킬을 실행할지는 위 우선순위가 결정합니다.** `branch-merge-review`의 팀 검토는 이 에이전트를 띄우지 않고 `references/reviewer-prompts.md`의 인라인 persona로 리뷰어를 구성해 `web-security-review`를 호출시킵니다. `security-auditor`는 사용자가 직접 보안 감사를 위임할 때 쓰는 독립 실행 단위이며, Claude에서는 `web-security-review`를 사전 로드하고 Codex에서는 배정받은 스킬을 호출해 같은 참조 기준으로 점검합니다. 발견과 개선 가이드만 산출하고 코드를 수정하지 않습니다.
 
 #### 읽기 전용 제약은 네 번째 축이 아닙니다
 
@@ -330,18 +330,30 @@ rule은 두 플랫폼 모두 전역 범위에서만 설치합니다. Codex의 �
 
 선택 기준은 [plan-and-build](skills/plan-and-build/SKILL.md), 버그 재현은 [systematic-debugging](skills/systematic-debugging/SKILL.md), 커밋 시 결과 재사용은 [safe-checkpoint](skills/safe-checkpoint/SKILL.md)에 있습니다.
 
+### 지원 구성
+
+스킬·에이전트·훅은 아래 구성 모두에서 같은 역할을 하도록 작성돼 있습니다. 스킬의 지시는 모델 이름이 아니라 역할(리드, 리뷰어, 워커)을 기준으로 합니다.
+
+| 구성 | 동작 |
+|---|---|
+| Claude Code만 사용 | 전체 스킬·에이전트·훅. 교차 검토는 `codex`가 없으면 건너뛰고 보고서에 단일 모델 검토였다고 적습니다. |
+| Codex만 사용 | `codex-delegate`를 뺀 전체. POSIX는 `INSTALL_CLIENTS=codex bash install.sh`, Windows는 설치기에서 Codex를 고릅니다. 교차 검토는 `claude`가 없으면 건너뜁니다. |
+| 둘을 함께 사용 | 머지 리뷰를 이끄는 쪽이 아닌 모델이 교차 검토를 합니다. 한쪽에서 다른 쪽으로 검토를 맡길 때는 `codex-delegate`(Claude→Codex) 또는 `claude-delegate`(Codex→Claude)를 씁니다. |
+| Herdr·hc 터미널 환경 | 필수가 아닙니다. `lead-worker`는 `HERDR_ENV`·`HC_TERMINAL_ID`로 환경을 알아보고 있으면 쓰며, 없으면 클라이언트 내장 서브에이전트나 상대 CLI로 동작합니다. 교차 검토와 위임은 CLI만 씁니다. |
+
+Codex 세션에서 Claude를 호출하려면 Codex 권한 프로필이 `api.anthropic.com` 접속을 허용해야 합니다. 허용돼 있지 않으면 교차 검토는 건너뛴 것으로 보고됩니다.
+
 ### 공식 프롬프트 가이드 대조
 
-2026-09-05에 아래 공식 가이드를 대조했습니다. 모델별 설정을 강제하지 않고, 이 저장소가 제공하는 지침과 훅에 해당하는 원칙을 반영했습니다.
+2026-11-18에 아래 공식 가이드를 대조했습니다. 모델별 설정을 강제하지 않고, 이 저장소가 제공하는 지침과 훅에 해당하는 원칙을 반영했습니다.
 
 | 모델 | 공식 가이드에서 확인한 적용 원칙 |
 |---|---|
-| [GPT-5.6](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.6#prompting-best-practices) | 중복 지시를 줄이고 목표·제약·완료 기준을 명확히 합니다. |
-| [GPT-6 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra#prompting-best-practices) | 스킬 간 충돌과 불필요한 승인 중단을 줄이고, 변경 규모에 맞게 검증합니다. |
-| [Claude Fable 5.1](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1) | 요청 범위 밖의 수정·테스트 확장을 막고, 이미 승인된 작업을 마무리합니다. |
-| [Claude Opus 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5) | 관성적인 재검증과 작은 작업의 과도한 에이전트 분할을 줄입니다. |
+| [GPT-6.2 Astra·Sol](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra) | 두 모델에 같은 가이드가 적용됩니다. 결과물과 종료 조건을 작업 시작 때 제시하고, 스킬 선택 문장은 짧게 쓰고 조건부 절차는 참조로 둡니다. |
+| [Claude Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2) | 절대 금지 표현을 문자 그대로 따르므로 범위와 이유를 붙여 씁니다. 상시 위임 지시와 쌓인 주의 문구를 줄입니다. |
+| [Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) | 기존 지시문이 그대로 동작합니다. 텍스트만 있는 턴 종료를 완료로 보지 않고, 단계의 완료 조건을 미리 적습니다. |
 
-API 대화 이력·캐시·추론 강도는 실행 클라이언트가 관리하므로 이 저장소의 훅에서 바꾸지 않습니다. 이 대조는 구성 검토이며, 네 모델의 성능·비용을 실측한 비교 결과는 아닙니다.
+API 대화 이력·캐시·추론 강도는 실행 클라이언트가 관리하므로 이 저장소의 훅에서 바꾸지 않습니다. 모델과 추론 강도는 어디에도 고정하지 않고 세션 설정을 따릅니다. 이 대조는 구성 검토이며, 네 모델의 성능·비용을 실측한 비교 결과는 아닙니다.
 
 ## 훅과 재시작
 
@@ -352,6 +364,8 @@ API 대화 이력·캐시·추론 강도는 실행 클라이언트가 관리하�
 - 선택적 커밋·체크포인트·인수인계·재개: `safe-checkpoint`
 
 읽기 전용 검토에 구현 관련 단어만 등장하면 `plan-and-build`를 억제합니다. 검토와 명시적인 구현 요청이 함께 감지되면 두 안내를 제공하고, 에이전트가 실제 요청과 범위별 권한을 판단합니다. 평범한 코드·보안·브랜치 리뷰, 체크포인트에 관한 설명 요청, 단순한 퇴근 인사에는 동작하지 않습니다. 훅은 안내만 제공하며 명령, 파일 변경, staging, commit, push를 실행하지 않습니다.
+
+사람이 쓰지 않은 입력에는 안내를 붙이지 않습니다. 컨텍스트 압축 요약문, 전달된 에이전트 메시지, 고정 리뷰어 템플릿이 대상이며 첫 문장과 본문 구조가 함께 맞을 때만 건너뜁니다. 리드가 워커에게 보낸 검토 배정은 실제 과제이므로 안내를 받습니다. 요청이 길다는 이유만으로 `plan-and-build`를 안내하지 않습니다.
 
 훅의 키워드 판정은 범위 확정이 아닙니다. 안내를 받은 에이전트는 작은 변경인지 먼저 판단하고, 특정 파일의 수정 금지를 별도로 승인된 구현 전체의 금지로 확대하지 않습니다. 계획·승인·검증의 세부 절차는 해당 스킬을 따릅니다.
 

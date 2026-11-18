@@ -355,7 +355,7 @@ printf '%s' "$peer_prompt" | claude -p --restricted --tools "Read,Grep,Glob" --s
 
 Follow the delegate skill installed for the lead — `codex-delegate` on Claude, `claude-delegate` on Codex — for the run directory, result collection, and failure handling: findings on stdout, diagnosis on stderr, run directory outside the repository and removed either way. Run it in the background with the client's own mechanism. When the run directory is removed on exit, read the findings from the background command's output, not from the file. Judge progress by the stderr file growing. If stderr stops growing for 10 minutes, or the run passes 30 minutes, kill it by PID and treat the pass as incomplete.
 
-A Codex lead's sandbox may block the network that `claude -p` needs; that is an incomplete pass with its reason, not something to work around. If the user asked to use a peer session they already have open in another terminal, hand that session the same prompt instead.
+A Codex lead's sandbox may block the network that `claude -p` needs; that is an incomplete pass with its reason, not something to work around. Skip the pass under any of `claude-delegate`'s "cannot run" conditions. If the user asked to use a peer session they already have open in another terminal, hand that session the same prompt instead.
 
 A failed or incomplete peer pass does not block the verdict — the lead's passes still decide completeness in Step 3 — but the report must say that the review was single-model.
 

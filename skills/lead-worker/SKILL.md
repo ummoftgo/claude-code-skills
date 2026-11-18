@@ -28,7 +28,7 @@ overrides the order.
 | `HERDR_ENV=1` | Herdr panes and agents | the `herdr` skill |
 | `HC_TERMINAL_ID` set, `HERDR_ENV` not `1` | hc background terminals | `hc --skill` |
 | Neither | The client's built-in subagents | — |
-| No subagent tool, peer CLI installed | `codex exec` / `claude -p`, one call per stage | `codex-delegate` / `claude-delegate` |
+| No subagent tool, peer CLI installed | `codex exec`, one call per stage; `claude -p` for read-only review stages only | `codex-delegate` / `claude-delegate` |
 | None of these | Return the brief for the user to deliver | — |
 
 Built-in subagents are enough for most staged work, and nothing here requires a terminal
@@ -98,5 +98,6 @@ records the decision where the project keeps them.
 - A "checkpoint" here is a stage report to the lead. A Git checkpoint or handoff is
   `safe-checkpoint`, with its own authority for commit and push.
 - A worker assigned a read-only review follows `evidence-first-review`; a result path the lead
-  named is the one file it writes.
+  named is the one file it writes, and the lead may name one only inside the write scope the
+  user gave the lead.
 - This skill starts no daemon, hook, or watcher. Watching terminals is the environment's job.
