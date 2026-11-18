@@ -133,17 +133,28 @@ $selectiveGitIntent = New-WorkflowRegex (
 )
 
 # Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
-# template. A lead's assignment to a worker is a real task and is not listed here.
-$automatedPrompt = [regex]::new(
-    '\A\s*(?:' +
-    'This session is being continued from a previous conversation|' +
-    'Another Claude session sent a message|' +
-    'Here is a note offered by a side agent|' +
-    'You are an independent second-opinion reviewer from a different model family|' +
-    'Review this change for security vulnerabilities\.|' +
-    '당신은 코드리뷰 findings의 교차검증자입니다' +
-    ')'
+# template. Each needs its opening line and a structural marker, so a person who happens to
+# start with the same words is still heard. A lead's assignment to a worker is a real task
+# and is not listed here.
+$automatedPrompts = @(
+    @('This session is being continued from a previous conversation that ran out of context', ''),
+    @('Another Claude session sent a message', '<teammate-message'),
+    @('Here is a note offered by a side agent:\s*>', ''),
+    @('You are an independent second-opinion reviewer from a different model family', 'TRUST AND WRITE STATE'),
+    @('Review this change for security vulnerabilities\.', 'Changed files (you may Read these'),
+    @('당신은 코드리뷰 findings의 교차검증자입니다', '<FINDINGS>'),
+    # The review bot opens with a persona that varies; its fixed body does not.
+    @('', 'stdin의 <context> 블록')
 )
+
+function Test-AutomatedPrompt([string]$Prompt) {
+    foreach ($entry in $automatedPrompts) {
+        if ([regex]::IsMatch($Prompt, '\A\s*' + $entry[0]) -and $Prompt.Contains($entry[1])) {
+            return $true
+        }
+    }
+    return $false
+}
 
 $planReminder = 'Inspect the requested scope first. A small, localized edit with an obvious solution ' +
     'proceeds directly; substantial implementation invokes plan-and-build before editing ' +
@@ -172,7 +183,7 @@ try {
     if ($payload.PSObject.Properties.Name -contains 'user_prompt') { $prompt = $payload.user_prompt }
     elseif ($payload.PSObject.Properties.Name -contains 'prompt') { $prompt = $payload.prompt }
     if ($prompt -isnot [string]) { exit 0 }
-    if ($automatedPrompt.IsMatch($prompt)) { exit 0 }
+    if (Test-AutomatedPrompt $prompt) { exit 0 }
 
     $text = (($prompt -split '\s+') -join ' ').Trim()
     if ([string]::IsNullOrEmpty($text)) { exit 0 }

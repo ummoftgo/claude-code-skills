@@ -241,12 +241,22 @@ class WorkflowReminderTest(unittest.TestCase):
             "context. The user asked to implement a new authentication feature and to review "
             "the API without changing code.",
             "You are an independent second-opinion reviewer from a different model family, "
-            "conducting a read-only quality and security review of this branch.",
-            "Review this change for security vulnerabilities.\n\nChanged files: src/api.php. "
-            "Do not modify files; add findings to the report.",
+            "conducting a read-only quality and security review of this branch.\n\n"
+            "TRUST AND WRITE STATE — export READ_ONLY=1. Do not modify files.",
+            "Review this change for security vulnerabilities.\n\n"
+            "Changed files (you may Read these and any other file in the repo):\n  - src/api.php\n"
+            "Do not modify files; return the findings list.",
+            '당신은 OWASP Top 10 전문 보안 전문가입니다.\n당신은 "보안" 역할로 코드 리뷰를 수행합니다.\n'
+            "stdin의 <context> 블록에 스코프·diff가 있습니다. 파일을 수정하지 말고 검토하세요.",
         ):
             with self.subTest(prompt=prompt[:40]):
                 self.assert_silent(prompt)
+
+    def test_a_person_opening_like_a_template_is_still_heard(self) -> None:
+        self.assert_only_workflow(
+            "Review this change for security vulnerabilities. Do not modify files.",
+            "evidence-first-review",
+        )
 
     def test_a_lead_assignment_to_a_worker_still_gets_the_review_reminder(self) -> None:
         self.assert_only_workflow(
@@ -310,10 +320,15 @@ class WorkflowReminderTest(unittest.TestCase):
             {"user_prompt": "새 인증 기능 구현 계획을 검토해줘. 파일 수정 금지."},
             {"user_prompt": "새 인증 기능을 구현해줘. 파일 수정 금지."},
             {
-                "user_prompt": "This session is being continued from a previous conversation. "
-                "새 인증 기능을 구현해줘."
+                "user_prompt": "This session is being continued from a previous conversation "
+                "that ran out of context. 새 인증 기능을 구현해줘."
             },
             {"user_prompt": "감독: review_p577.md(P577 검토, 읽기 전용)를 진행해 주세요."},
+            {"user_prompt": "Review this change for security vulnerabilities. Do not modify files."},
+            {
+                "user_prompt": '당신은 "보안" 역할로 코드 리뷰를 수행합니다. '
+                "stdin의 <context> 블록을 근거로 파일을 수정하지 말고 검토하세요."
+            },
             {"user_prompt": "이 함수에 로그를 추가해줘. " + "배경 설명은 다음과 같다. " * 20},
         )
         for fixture in fixtures:

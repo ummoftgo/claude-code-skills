@@ -139,17 +139,27 @@ SELECTIVE_GIT_INTENT = re.compile(
 )
 
 # Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
-# template. A lead's assignment to a worker is a real task and is not listed here.
-AUTOMATED_PROMPT = re.compile(
-    r"\A\s*(?:"
-    r"This session is being continued from a previous conversation|"
-    r"Another Claude session sent a message|"
-    r"Here is a note offered by a side agent|"
-    r"You are an independent second-opinion reviewer from a different model family|"
-    r"Review this change for security vulnerabilities\.|"
-    r"당신은 코드리뷰 findings의 교차검증자입니다"
-    r")"
+# template. Each needs its opening line and a structural marker, so a person who happens to
+# start with the same words is still heard. A lead's assignment to a worker is a real task
+# and is not listed here.
+AUTOMATED_PROMPTS = (
+    (r"This session is being continued from a previous conversation that ran out of context", ""),
+    (r"Another Claude session sent a message", "<teammate-message"),
+    (r"Here is a note offered by a side agent:\s*>", ""),
+    (r"You are an independent second-opinion reviewer from a different model family", "TRUST AND WRITE STATE"),
+    (r"Review this change for security vulnerabilities\.", "Changed files (you may Read these"),
+    (r"당신은 코드리뷰 findings의 교차검증자입니다", "<FINDINGS>"),
+    # The review bot opens with a persona that varies; its fixed body does not.
+    (r"", "stdin의 <context> 블록"),
 )
+
+
+def is_automated(prompt: str) -> bool:
+    return any(
+        re.match(r"\s*" + opening, prompt) and marker in prompt
+        for opening, marker in AUTOMATED_PROMPTS
+    )
+
 
 PLAN_REMINDER = (
     "Inspect the requested scope first. A small, localized edit with an obvious solution "
@@ -218,7 +228,7 @@ def should_safe_checkpoint(text: str) -> bool:
 
 
 def reminders_for(prompt: str) -> list[str]:
-    if AUTOMATED_PROMPT.match(prompt):
+    if is_automated(prompt):
         return []
     text = normalize(prompt)
     reminders: list[str] = []
