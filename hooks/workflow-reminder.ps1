@@ -133,25 +133,25 @@ $selectiveGitIntent = New-WorkflowRegex (
 )
 
 # Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
-# template. Each needs its opening line and a marker from the template's body, so a person who
+# template. Each needs its opening line and a marker (a regex) from the template's body, so a person who
 # happens to start with the same words is still heard. A lead's assignment to a worker is a
 # real task and is not listed here.
 $automatedPrompts = @(
     @('This session is being continued from a previous conversation that ran out of context', 'The summary below covers the earlier portion'),
-    @('Another Claude session sent a message', '-message '),
-    @('Here is a note offered by a side agent:', '> Heads up'),
+    @('Another Claude session sent a message', '<(?:teammate|agent)-message '),
+    @('Here is a note offered by a side agent:\s*> ', ' · '),
     @('You are an independent second-opinion reviewer from a different model family', 'TRUST AND WRITE STATE'),
-    @('Review this change for security vulnerabilities\.', 'Changed files (you may Read these'),
+    @('Review this change for security vulnerabilities\.', 'Changed files \(you may Read these'),
     @('당신은 코드리뷰 findings의 교차검증자입니다', '<FINDINGS>'),
     # The review bot opens with a persona sentence that varies, then a fixed role line.
-    @('(?:당신은 [^\n]*입니다\.[^\n]*\n)?당신은 "[^"\n]+"(?: 역할로 코드 리뷰를 수행합니다|의 2차\(누락 점검\) 리뷰어입니다)', 'stdin의 <context>')
+    @('(?:당신은 [^\n]*\n)?당신은 "[^"\n]+"(?: 역할로 코드 리뷰를 수행합니다|의 2차\(누락 점검\) 리뷰어입니다)', 'stdin의 <context>')
 )
 
 function Test-AutomatedPrompt([string]$Prompt) {
     # Trim first: a leading \s* in front of these patterns backtracks on long whitespace.
     $text = $Prompt.TrimStart()
     foreach ($entry in $automatedPrompts) {
-        if ([regex]::IsMatch($text, '\A' + $entry[0]) -and $text.Contains($entry[1])) {
+        if ([regex]::IsMatch($text, '\A' + $entry[0]) -and [regex]::IsMatch($text, $entry[1])) {
             return $true
         }
     }
@@ -159,15 +159,19 @@ function Test-AutomatedPrompt([string]$Prompt) {
 }
 
 # Work whose size shows in what is asked rather than in a "new feature" phrase.
+# The scale word has to be the thing requested: "마이그레이션 끝났어?" and "pip install --upgrade" are not.
 $scaleWork = [regex]::new(
-    '최적화|업그레이드|마이그레이션|리팩터|리팩토|재작성|재설계|포팅|' +
-    '\b(?:refactor|migrat|upgrad|rewrit|redesign)\w*',
+    '(?:최적화|업그레이드|마이그레이션|리팩터링|리팩토링|재작성|재설계|포팅)(?:을|를)?\s*' +
+    '(?:해|하[자고려면는]|계획|작업)|' +
+    '(?:^|[.!?;:]\s*|\b(?:please|and|then|to)\s+)' +
+    '(?:refactor|migrate|upgrade|rewrite|redesign)\b(?![-_])',
     [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
 )
 
 # A request that enumerates separate changes: two or more list items that each ask for one.
 # Items without an action word are context (an environment preamble, a list of paths).
-$listItem = [regex]::new('(?m)^\s*(?:[-*•]|\d+[.)])\s+(\S.*)$')
+# [ \t] rather than \s: \s crosses newlines and backtracks across runs of blank lines.
+$listItem = [regex]::new('(?m)^[ \t]*(?:[-*•]|\d+[.)])[ \t]+(\S[^\r\n]*)')
 $multiItemMinLength = 120
 
 $planReminder = 'Inspect the requested scope first. A small, localized edit with an obvious solution ' +

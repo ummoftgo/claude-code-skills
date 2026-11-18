@@ -42,16 +42,20 @@ SUBSTANTIAL = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
-# Work whose size shows in what is asked rather than in a "new feature" phrase.
+# Work whose size shows in what is asked rather than in a "new feature" phrase. The scale word
+# has to be the thing requested: "마이그레이션 끝났어?" and "pip install --upgrade" are not.
 SCALE_WORK = re.compile(
-    r"최적화|업그레이드|마이그레이션|리팩터|리팩토|재작성|재설계|포팅|"
-    r"\b(?:refactor|migrat|upgrad|rewrit|redesign)\w*",
+    r"(?:최적화|업그레이드|마이그레이션|리팩터링|리팩토링|재작성|재설계|포팅)(?:을|를)?\s*"
+    r"(?:해|하[자고려면는]|계획|작업)|"
+    r"(?:^|[.!?;:]\s*|\b(?:please|and|then|to)\s+)"
+    r"(?:refactor|migrate|upgrade|rewrite|redesign)\b(?![-_])",
     re.IGNORECASE,
 )
 
 # A request that enumerates separate changes: two or more list items that each ask for one.
 # Items without an action word are context (an environment preamble, a list of paths).
-LIST_ITEM = re.compile(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+(\S.*)$")
+# [ \t] rather than \s: \s crosses newlines and backtracks across runs of blank lines.
+LIST_ITEM = re.compile(r"(?m)^[ \t]*(?:[-*•]|\d+[.)])[ \t]+(\S.*)$")
 MULTI_ITEM_MIN_LENGTH = 120
 
 SMALL_EDIT = re.compile(
@@ -151,27 +155,27 @@ SELECTIVE_GIT_INTENT = re.compile(
 )
 
 # Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
-# template. Each needs its opening line and a marker from the template's body, so a person who
+# template. Each needs its opening line and a marker (a regex) from the template's body, so a person who
 # happens to start with the same words is still heard. A lead's assignment to a worker is a
 # real task and is not listed here.
 AUTOMATED_PROMPTS = (
     (
         r"This session is being continued from a previous conversation that ran out of context",
-        "The summary below covers the earlier portion",
+        r"The summary below covers the earlier portion",
     ),
-    (r"Another Claude session sent a message", "-message "),
-    (r"Here is a note offered by a side agent:", "> Heads up"),
+    (r"Another Claude session sent a message", r"<(?:teammate|agent)-message "),
+    (r"Here is a note offered by a side agent:\s*> ", " · "),
     (
         r"You are an independent second-opinion reviewer from a different model family",
-        "TRUST AND WRITE STATE",
+        r"TRUST AND WRITE STATE",
     ),
-    (r"Review this change for security vulnerabilities\.", "Changed files (you may Read these"),
+    (r"Review this change for security vulnerabilities\.", r"Changed files \(you may Read these"),
     (r"당신은 코드리뷰 findings의 교차검증자입니다", "<FINDINGS>"),
     # The review bot opens with a persona sentence that varies, then a fixed role line.
     (
-        r'(?:당신은 [^\n]*입니다\.[^\n]*\n)?당신은 "[^"\n]+"'
+        r'(?:당신은 [^\n]*\n)?당신은 "[^"\n]+"'
         r"(?: 역할로 코드 리뷰를 수행합니다|의 2차\(누락 점검\) 리뷰어입니다)",
-        "stdin의 <context>",
+        r"stdin의 <context>",
     ),
 )
 
@@ -180,7 +184,8 @@ def is_automated(prompt: str) -> bool:
     # Strip first: a leading \s* in front of these patterns backtracks on long whitespace.
     text = prompt.lstrip()
     return any(
-        re.match(opening, text) and marker in text for opening, marker in AUTOMATED_PROMPTS
+        re.match(opening, text) and re.search(marker, text)
+        for opening, marker in AUTOMATED_PROMPTS
     )
 
 
@@ -257,7 +262,8 @@ def reminders_for(prompt: str) -> list[str]:
     text = normalize(prompt)
     reminders: list[str] = []
     multi_item = (
-        len(text) >= MULTI_ITEM_MIN_LENGTH
+        # UTF-16 units, the same count the PowerShell twin's .Length gives.
+        len(text.encode("utf-16-le")) // 2 >= MULTI_ITEM_MIN_LENGTH
         and sum(1 for item in LIST_ITEM.findall(prompt) if ACTION.search(item)) >= 2
     )
     if should_plan_and_build(text, multi_item=multi_item):
@@ -298,7 +304,7 @@ def main() -> int:
         }
         json.dump(output, sys.stdout, ensure_ascii=False)
         sys.stdout.write("\n")
-    except (json.JSONDecodeError, OSError, TypeError, ValueError):
+    except (json.JSONDecodeError, OSError, RecursionError, TypeError, ValueError):
         # A reminder hook must never prevent the user's prompt from being processed.
         return 0
     return 0

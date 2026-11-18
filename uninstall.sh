@@ -104,6 +104,8 @@ set_manifest_path() {
 }
 
 # 더는 배포하지 않는 항목도 포함한다. 이전 버전이 설치한 것을 지울 수 있어야 한다.
+UNINSTALL_CLIENTS="claude codex"
+
 catalog_names() {
     python3 "$CATALOG_TOOL" "$COMPONENT_CATALOG" --kind "$1" --client "$2" --platform posix --include-retired
 }
@@ -530,6 +532,7 @@ remove_agents() {
     local codex_agent_names=()
     mapfile -t claude_agent_names < <(catalog_names agent claude)
     mapfile -t codex_agent_names < <(catalog_names agent codex)
+    [[ " $UNINSTALL_CLIENTS " == *" claude "* ]] || claude_agent_names=()
 
     # --- Claude 에이전트 ---
     local claude_installed=()
@@ -559,6 +562,7 @@ remove_agents() {
     fi
 
     # --- Codex 에이전트 ---
+    [[ " $UNINSTALL_CLIENTS " == *" codex "* ]] || return 0
     if [[ ! -d "$CODEX_AGENTS_DIR" ]]; then
         skip "Codex 에이전트 — ~/.codex/agents 없음"
         return
@@ -601,7 +605,7 @@ remove_rules() {
         return
     fi
     local client name target
-    for client in claude codex; do
+    for client in $UNINSTALL_CLIENTS; do
         if ! ask_yn_default_no "${client} 코드 작성 rule을 제거하시겠습니까?"; then
             skip "${client} rule 유지"
             continue
@@ -635,6 +639,8 @@ main() {
         both) clients=(claude codex) ;;
         *) warn "INSTALL_CLIENTS는 claude, codex, both 중 하나여야 합니다: $INSTALL_CLIENTS"; return 1 ;;
     esac
+
+    UNINSTALL_CLIENTS="${clients[*]}"
 
     ask_uninstall_scope
     python3 "$SCRIPT_DIR/scripts/config_paths.py" --scope "$UNINSTALL_SCOPE" --clients "${clients[@]}" || return 1

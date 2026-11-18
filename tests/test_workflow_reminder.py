@@ -249,6 +249,11 @@ class WorkflowReminderTest(unittest.TestCase):
             "Do not modify files; return the findings list.",
             '당신은 OWASP Top 10 전문 보안 전문가입니다.\n당신은 "보안" 역할로 코드 리뷰를 수행합니다.\n'
             "stdin의 <context> 블록에 스코프·diff가 있습니다. 파일을 수정하지 말고 검토하세요.",
+            "당신은 OWASP Top 10 전문 웹 애플리케이션 보안 전문가로, 공격면에 정통합니다.\n"
+            '당신은 "보안" 역할로 코드 리뷰를 수행합니다.\n'
+            "stdin의 <context> 블록을 근거로 파일을 수정하지 말고 검토하세요.",
+            "Here is a note offered by a side agent:\n\n> You should know · 새 기능 구현에서 "
+            "검토 없이 파일을 수정하지 말라는 제약이 빠졌습니다.",
             '당신은 "보안"의 2차(누락 점검) 리뷰어입니다.\n'
             "stdin의 <context>를 근거로 파일을 수정하지 말고 놓친 결함만 찾으세요.",
             "당신은 코드리뷰 findings의 교차검증자입니다. 파일을 수정하지 말고 검증하세요.\n"
@@ -275,8 +280,21 @@ class WorkflowReminderTest(unittest.TestCase):
             with self.subTest(prompt=prompt[:30]):
                 self.assert_only_workflow(prompt, "evidence-first-review")
 
-    def test_long_leading_whitespace_does_not_stall_the_hook(self) -> None:
+    def test_long_whitespace_does_not_stall_the_hook(self) -> None:
         self.assert_reminds(" " * 60000 + "새 사용자 인증 기능을 구현해줘")
+        self.assert_reminds("새 사용자 인증 기능을 구현해줘" + "\n" * 30000 + " \n" * 30000)
+
+    def test_a_scale_word_that_is_not_the_request_stays_silent(self) -> None:
+        for prompt in (
+            "마이그레이션 끝났어?",
+            "업그레이드 후에 에러가 나는데 왜 그럴까",
+            "pip install --upgrade pip 가 실패해",
+            "what does the rewrite_rules function do in migrations/0001.py",
+            "작은 리팩터링 하나만 해줘",
+            "디비 마이그레이션 파일은 유산으로 취급해.",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assert_silent(prompt)
 
     def test_a_lead_assignment_to_a_worker_still_gets_the_review_reminder(self) -> None:
         self.assert_only_workflow(
@@ -407,6 +425,14 @@ class WorkflowReminderTest(unittest.TestCase):
             },
             {"user_prompt": "- 푸쉬해\n- 확인이 필요한 건 정리해서 만들어."},
             {"user_prompt": "PHP 7.4에서 8.5로 업그레이드해 줘"},
+            {"user_prompt": "업그레이드 후에 에러가 나는데 왜 그럴까"},
+            {
+                "user_prompt": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 두 군데를 바꾸자. 배경은 아래와 같다.\n"
+                "- 첫째 경로에 사내 IP 확인을 추가 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀\n"
+                "- 둘째 경로에도 같은 확인을 추가 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"
+            },
+            {"user_prompt": "Refactor the parser and preserve the public API"},
+            {"user_prompt": "새 사용자 인증 기능을 구현해줘" + "\n" * 3000},
             {
                 "user_prompt": "[환경 안내]\n- 경로는 E: 드라이브 기준이다\n- 셸은 PowerShell이다\n"
                 "- 인코딩은 UTF-8이다\n\n소환 목록의 소비 위치를 읽고 결과만 보고해 주세요. "

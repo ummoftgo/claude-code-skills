@@ -37,8 +37,10 @@ Each flag closes a different gap, so keep all of them:
   Whatever Claude reads there becomes its review criteria, so the directory must be a copy you
   trust that lies **outside the checkout under review** — normally the user-level
   `~/.agents/skills`. A project-level `.agents/skills` inside the reviewed checkout is written
-  by the same author as the diff: do not pass it. With no trusted copy, omit the flag and tell
-  Claude to review with its own criteria. Add nothing else.
+  by the same author as the diff: do not pass it. Check where the copy really is — resolve the
+  directory and the skill folders in it (`realpath`), because a link-mode install can point
+  back into the checkout under review. With no trusted copy, omit the flag and tell Claude to
+  review with its own criteria. Add nothing else.
 
 Do not pass `--dangerously-skip-permissions` or `--bare`. The first removes the boundary this
 skill exists to keep; the second accepts only an API key and skips the user's login.
