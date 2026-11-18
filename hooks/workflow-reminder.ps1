@@ -132,6 +132,19 @@ $selectiveGitIntent = New-WorkflowRegex (
     '\b(?:changes?|files?)\b'
 )
 
+# Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
+# template. A lead's assignment to a worker is a real task and is not listed here.
+$automatedPrompt = [regex]::new(
+    '\A\s*(?:' +
+    'This session is being continued from a previous conversation|' +
+    'Another Claude session sent a message|' +
+    'Here is a note offered by a side agent|' +
+    'You are an independent second-opinion reviewer from a different model family|' +
+    'Review this change for security vulnerabilities\.|' +
+    '당신은 코드리뷰 findings의 교차검증자입니다' +
+    ')'
+)
+
 $planReminder = 'Inspect the requested scope first. A small, localized edit with an obvious solution ' +
     'proceeds directly; substantial implementation invokes plan-and-build before editing ' +
     'code. Reuse decisions already authorized for this scope; this reminder is not a request ' +
@@ -141,8 +154,8 @@ $evidenceReviewReminder = 'This request may include a read-only review. Route by
     'final approval, and verification of specific claims, raw data, or non-Git directories ' +
     'use evidence-first-review even for a PR or branch; a first-time PR/branch review uses ' +
     'branch-merge-review; a narrower review uses the matching quality or security skill. ' +
-    'Within the read-only review, do not modify or create files, install tools, change Git ' +
-    'state, or save reports. A no-change constraint on one scope does not withdraw ' +
+    'Within the read-only review, do not modify the reviewed files, install tools, or change ' +
+    'Git state; write a result file only at a path the request names. A no-change constraint on one scope does not withdraw ' +
     'authorization for separate implementation work.'
 
 $safeCheckpointReminder = 'If the user is requesting a checkpoint or handoff, invoke safe-checkpoint before any ' +
@@ -159,6 +172,7 @@ try {
     if ($payload.PSObject.Properties.Name -contains 'user_prompt') { $prompt = $payload.user_prompt }
     elseif ($payload.PSObject.Properties.Name -contains 'prompt') { $prompt = $payload.prompt }
     if ($prompt -isnot [string]) { exit 0 }
+    if ($automatedPrompt.IsMatch($prompt)) { exit 0 }
 
     $text = (($prompt -split '\s+') -join ' ').Trim()
     if ([string]::IsNullOrEmpty($text)) { exit 0 }
@@ -172,9 +186,7 @@ try {
         $isSubstantial = $substantial.IsMatch($text)
         $isSmallOnly = $smallEdit.IsMatch($text) -and -not $isSubstantial
         $isReviewOnly = $reviewIntent.IsMatch($text) -and -not $explicitMutation.IsMatch($text)
-        $shouldPlan = -not $isSmallOnly -and -not $isReviewOnly -and (
-            $isSubstantial -or $text.Length -ge 180
-        )
+        $shouldPlan = -not $isSmallOnly -and -not $isReviewOnly -and $isSubstantial
     }
     if ($shouldPlan) {
         $reminders += $planReminder

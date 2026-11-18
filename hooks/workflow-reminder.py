@@ -138,6 +138,19 @@ SELECTIVE_GIT_INTENT = re.compile(
     re.IGNORECASE,
 )
 
+# Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
+# template. A lead's assignment to a worker is a real task and is not listed here.
+AUTOMATED_PROMPT = re.compile(
+    r"\A\s*(?:"
+    r"This session is being continued from a previous conversation|"
+    r"Another Claude session sent a message|"
+    r"Here is a note offered by a side agent|"
+    r"You are an independent second-opinion reviewer from a different model family|"
+    r"Review this change for security vulnerabilities\.|"
+    r"당신은 코드리뷰 findings의 교차검증자입니다"
+    r")"
+)
+
 PLAN_REMINDER = (
     "Inspect the requested scope first. A small, localized edit with an obvious solution "
     "proceeds directly; substantial implementation invokes plan-and-build before editing "
@@ -150,8 +163,8 @@ EVIDENCE_REVIEW_REMINDER = (
     "final approval, and verification of specific claims, raw data, or non-Git directories "
     "use evidence-first-review even for a PR or branch; a first-time PR/branch review uses "
     "branch-merge-review; a narrower review uses the matching quality or security skill. "
-    "Within the read-only review, do not modify or create files, install tools, change Git "
-    "state, or save reports. A no-change constraint on one scope does not withdraw "
+    "Within the read-only review, do not modify the reviewed files, install tools, or change "
+    "Git state; write a result file only at a path the request names. A no-change constraint on one scope does not withdraw "
     "authorization for separate implementation work."
 )
 
@@ -181,7 +194,7 @@ def should_plan_and_build(text: str) -> bool:
     if REVIEW_INTENT.search(text) and not EXPLICIT_MUTATION.search(text):
         return False
 
-    return substantial or len(text) >= 180
+    return substantial
 
 
 def should_evidence_first_review(text: str) -> bool:
@@ -205,6 +218,8 @@ def should_safe_checkpoint(text: str) -> bool:
 
 
 def reminders_for(prompt: str) -> list[str]:
+    if AUTOMATED_PROMPT.match(prompt):
+        return []
     text = normalize(prompt)
     reminders: list[str] = []
     if should_plan_and_build(text):

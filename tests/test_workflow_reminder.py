@@ -235,6 +235,37 @@ class WorkflowReminderTest(unittest.TestCase):
         self.assertLess(plan, checkpoint)
         self.assertNotIn("evidence-first-review", context)
 
+    def test_skips_prompts_no_person_typed(self) -> None:
+        for prompt in (
+            "This session is being continued from a previous conversation that ran out of "
+            "context. The user asked to implement a new authentication feature and to review "
+            "the API without changing code.",
+            "You are an independent second-opinion reviewer from a different model family, "
+            "conducting a read-only quality and security review of this branch.",
+            "Review this change for security vulnerabilities.\n\nChanged files: src/api.php. "
+            "Do not modify files; add findings to the report.",
+        ):
+            with self.subTest(prompt=prompt[:40]):
+                self.assert_silent(prompt)
+
+    def test_a_lead_assignment_to_a_worker_still_gets_the_review_reminder(self) -> None:
+        self.assert_only_workflow(
+            "감독: r17/review_p577.md(P577 검토, 읽기 전용)를 진행해 주세요. "
+            "결과 r17/review_p577_result.md, 신호 signals/w2-review-p577.done.",
+            "evidence-first-review",
+        )
+
+    def test_a_request_after_an_environment_preamble_is_still_read(self) -> None:
+        self.assert_reminds(
+            "[Windows 환경 안내 — 반드시 준수]\n경로는 E: 드라이브 기준이다.\n\n"
+            "새 사용자 인증 기능을 구현해줘"
+        )
+
+    def test_length_alone_does_not_select_plan_and_build(self) -> None:
+        self.assert_silent(
+            "이 함수에 로그를 추가해줘. " + "배경 설명은 다음과 같다. " * 20
+        )
+
     def test_malformed_input_is_non_blocking(self) -> None:
         result = run_hook("", raw_input="not-json")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -278,6 +309,12 @@ class WorkflowReminderTest(unittest.TestCase):
             *({"user_prompt": prompt} for prompt in MIXED_SCOPE_PROMPTS),
             {"user_prompt": "새 인증 기능 구현 계획을 검토해줘. 파일 수정 금지."},
             {"user_prompt": "새 인증 기능을 구현해줘. 파일 수정 금지."},
+            {
+                "user_prompt": "This session is being continued from a previous conversation. "
+                "새 인증 기능을 구현해줘."
+            },
+            {"user_prompt": "감독: review_p577.md(P577 검토, 읽기 전용)를 진행해 주세요."},
+            {"user_prompt": "이 함수에 로그를 추가해줘. " + "배경 설명은 다음과 같다. " * 20},
         )
         for fixture in fixtures:
             with self.subTest(fixture=fixture):

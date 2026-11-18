@@ -39,3 +39,5 @@
 
 - 1단계: 지정 결과 파일 예외(`evidence-first-review` §4, `report-output` 읽기 전용 규칙), 리뷰 이력 주석·건별 테스트 요구 제거(`web-security-review` Fixes, `code-quality-review` Step 5), `security-auditor`의 `echo` 즉시 결함 문구를 진입점 추적 기준으로, `php-backend-developer`의 PHP 8.1+ 고정과 일괄 `htmlspecialchars`를 프로젝트 런타임·싱크별 이스케이프로. `security-auditor`의 PHP 체크리스트는 `SecurityAuditorScopeTest`가 유지를 고정하고 있어 옮기지 않고 해당 한 줄만 고쳤다. 훅 문안의 "save reports"는 3단계에서 훅을 고칠 때 함께 맞춘다. 전체 457건 OK.
 - 1단계 Codex 검토: 차단 2건 반영. 리뷰 스킬 세 곳(`branch-merge-review`·`code-quality-review`·`web-security-review`)의 읽기 전용 규칙에도 지정 경로 예외를 넣고 `report-output`에 넘기게 했다. `report-output` Step 2에 지정 경로일 때의 저장 규칙(그 파일 하나만 남김)을 넣었다. 제안 1건(리드가 지정한 경로는 사용자가 위임한 쓰기 범위 안에서만) 반영.
+- 2단계: 에이전트 3개(Claude 정의) 설명의 "Activates automatically" 문구를 위임 조건으로 교체. 모델 이름 전제는 `branch-merge-review`에만 있어 4단계에서 함께 고친다. 그 밖에 정상 요청을 막는 절대 문장은 1단계에서 고친 것 외에 찾지 못했다.
+- 3단계: 훅에서 180자 조건 제거, 사람이 쓰지 않은 입력(압축 요약문, 전달된 에이전트 메시지, 고정 리뷰어 템플릿) 건너뛰기, 리마인더 문안을 지정 결과 경로 예외와 맞춤. Python·PowerShell 동일. 감독 배정·환경 안내 머리말 뒤 요청은 그대로 발동한다. 9월 16일 이후 Claude 프롬프트 2,736건 재생: 계획 273→8, 읽기 전용 리뷰 273→64(감독 배정 29 + 일반 35), 체크포인트 68→6. 전체 461건 OK, PowerShell 대조 통과.
