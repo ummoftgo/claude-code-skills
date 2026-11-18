@@ -1,6 +1,6 @@
 ---
 name: lead-worker
-description: "Run work as a lead that assigns staged tasks to workers, or as a worker that received such an assignment. Use only when the user or the project says to operate that way: '감독으로서 워커에게 맡겨', '워커로 이 지시를 수행해', 'supervise these workers', a project document that defines lead/worker signals, or an assignment message that names a stage, a result location, and a wait point. Defines the brief, stage authority, waiting, and reporting; the transport is whatever the environment offers — built-in subagents, the peer CLI, or a Herdr or hc terminal. Not for ordinary parallel work inside one task (plan-and-build §4) and not for delegating one review (codex-delegate, claude-delegate)."
+description: "Run work as a lead that assigns staged tasks to workers, or as a worker that received such an assignment. Use only when the user or the project says to operate that way: '감독으로서 워커에게 맡겨', '워커로 이 지시를 수행해', 'supervise these workers', a project document that defines lead/worker signals, or an assignment that names this skill. Defines the brief, stage authority, waiting, and reporting; the transport is whatever the environment offers — built-in subagents, the peer CLI, or a Herdr or hc terminal. Not for ordinary parallel work inside one task (plan-and-build §4) and not for delegating one review (codex-delegate, claude-delegate)."
 ---
 
 # Lead and Worker
@@ -21,7 +21,9 @@ and follow them. Everything below is the default for what the project leaves uns
 ## 2. Pick the transport from the environment
 
 Check in this order and use the first that fits what the task needs. The user's stated choice
-overrides the order.
+overrides the order. A Herdr or hc row applies only when the user or the project has said to
+work through that tool and its guide is available; the environment variable alone, or a missing
+guide, falls through to the next row.
 
 | Environment | Transport | Read before using |
 |---|---|---|
@@ -46,7 +48,7 @@ worktrees whatever the transport.
 
 A worker starts without the lead's context. Each assignment states:
 
-- the worker's role and the task identifier;
+- the worker's role and the task identifier, and this skill's name so the worker reads it;
 - the repository, worktree, and the files it may edit — and those it must leave alone;
 - what to read first (spec, prior report, the lead's instructions);
 - **what this stage allows**: investigate only, implement, run which commands, commit or not;
