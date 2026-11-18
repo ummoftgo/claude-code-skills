@@ -84,7 +84,6 @@ rule은 두 플랫폼 모두 전역 범위에서만 설치합니다. Codex의 �
 | `safe-checkpoint` | ✓ | ✓ | 요청 범위와 쓰기 권한을 확인하는 커밋·인수인계 체크포인트 |
 | `systematic-debugging` | ✓ | ✓ | 재현과 증거 기반 디버깅 |
 | `web-security-review` | ✓ | ✓ | 언어 축(PHP·Node·Python·Go·Rust) × 표면 축(HTTP 서버·브라우저·네이티브) 보안 검토 |
-| `web-parallel-dispatch` | ✓ | ✓ | 기존 승인을 재사용하는 병렬 구현 분할 |
 | `code-quality-review` | ✓ | ✓ | 언어별 코드 품질·성능 검토 (PHP·Node/TS·Python·Go·Rust·프론트엔드·CSS) |
 | `branch-merge-review` | ✓ | ✓ | 머지 전 다중 리뷰, 리드가 아닌 쪽 모델의 교차 검토(Claude 리드는 Codex, Codex 리드는 Claude) |
 | `web-browser-preview` | ✓ | ✓ | Windows/WSL Chrome CDP 미리보기 |

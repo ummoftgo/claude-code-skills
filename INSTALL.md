@@ -30,7 +30,6 @@ Windows 설치기는 WSL 경로를 대상으로 하지 않습니다. WSL 모드�
 | `safe-checkpoint` | ✓ | ✓ | “해당 변경만 커밋하고 내일 재개할 인수인계를 남겨줘” |
 | `systematic-debugging` | ✓ | ✓ | “원인이 불명확한 오류를 분석하고 고쳐줘” |
 | `web-security-review` | ✓ | ✓ | “보안 검토해줘” |
-| `web-parallel-dispatch` | ✓ | ✓ | “API 계약대로 백엔드와 프론트엔드를 병렬 구현해줘” |
 | `code-quality-review` | ✓ | ✓ | “코드 품질 검토해줘” |
 | `branch-merge-review` | ✓ | ✓ | “머지 전에 브랜치 리뷰해줘” |
 | `web-browser-preview` | ✓ | ✓ | “브라우저에서 확인해줘” |
@@ -109,6 +108,12 @@ npm install -g agent-browser
 
 ```bash
 bash install.sh
+```
+
+설치 대상은 실행할 때 고릅니다. 터미널에서 실행하면 Claude Code, Codex, 둘 다 가운데 하나를 묻고, 환경변수로 미리 정할 수도 있습니다. Codex만 고르면 `~/.claude`는 만들지 않습니다.
+
+```bash
+INSTALL_CLIENTS=codex bash install.sh    # claude | codex | both(기본)
 ```
 
 Bash 설치기는 해당 POSIX 홈/프로젝트에만 설치합니다. Windows 네이티브 프로필에는 쓰지 않습니다. 설치 대상은 PowerShell 설치기와 같은 `components.json`에서 선택하며 Codex 스킬은 공식 `.agents/skills` 경로를 사용합니다.

@@ -42,6 +42,7 @@ CODEX_CONFIG_FILE="$HOME/.codex/config.toml"
 
 # codex 사용 여부 (create_skill_links에서 참조)
 USE_CODEX=true
+USE_CLAUDE=true
 
 # Claude의 skills/agents 디렉터리를 이번 실행에서 처음 만들었는지 추적한다.
 CLAUDE_DIRECTORY_CREATED=false
@@ -271,6 +272,29 @@ classify_ownership() {
 # =============================================================================
 # 설치 범위 + 방식 선택
 # =============================================================================
+
+# INSTALL_CLIENTS=claude|codex|both 가 우선한다. 없으면 터미널에서만 묻고, 그 외에는 둘 다.
+ask_install_clients() {
+    local choice="${INSTALL_CLIENTS:-}"
+    if [[ -z "$choice" && -t 0 ]]; then
+        section "설치 대상 선택"
+        echo -e "  ${BOLD}1)${NC} Claude Code  ${BOLD}2)${NC} Codex  ${BOLD}3)${NC} 둘 다"
+        local answer
+        read -rp "  선택 (1/2/3) [3]: " answer
+        case "$answer" in
+            1) choice=claude ;;
+            2) choice=codex ;;
+            ""|3) choice=both ;;
+            *) warn "알 수 없는 선택입니다: $answer"; return 1 ;;
+        esac
+    fi
+    case "${choice:-both}" in
+        claude) USE_CODEX=false ;;
+        codex) USE_CLAUDE=false ;;
+        both) ;;
+        *) warn "INSTALL_CLIENTS는 claude, codex, both 중 하나여야 합니다: $choice"; return 1 ;;
+    esac
+}
 
 ask_install_scope() {
     section "설치 범위 선택"
@@ -829,7 +853,9 @@ install_agents() {
     echo
 
     # Claude 에이전트 설치
-    if ask_yn "Claude 에이전트를 설치하시겠습니까? (~/.claude/agents/)"; then
+    if ! $USE_CLAUDE; then
+        skip "Claude 미사용 — Claude 에이전트 건너뜀"
+    elif ask_yn "Claude 에이전트를 설치하시겠습니까? (~/.claude/agents/)"; then
         [[ -d "$CLAUDE_AGENTS_DIR" ]] || CLAUDE_DIRECTORY_CREATED=true
         mkdir -p "$CLAUDE_AGENTS_DIR"
         for agent in "${claude_agent_names[@]}"; do
@@ -921,7 +947,8 @@ install_rules() {
         return
     fi
     local client name source target own
-    local clients=(claude)
+    local clients=()
+    if $USE_CLAUDE; then clients+=(claude); fi
     if $USE_CODEX; then clients+=(codex); fi
     for client in "${clients[@]}"; do
         if ! ask_yn "${client} 코드 작성 rule을 설치하시겠습니까?"; then
@@ -979,14 +1006,18 @@ main() {
     info "스킬: skills/  훅: hooks/  에이전트: agents/"
     echo
 
+    ask_install_clients || return 1
     ask_install_scope
-    local clients=(claude)
+    local clients=()
+    if $USE_CLAUDE; then clients+=(claude); fi
     if $USE_CODEX; then clients+=(codex); fi
     python3 "$SCRIPT_DIR/scripts/config_paths.py" --scope "$INSTALL_SCOPE" --clients "${clients[@]}" || return 1
     set_manifest_path
     ask_skill_install_mode
-    create_skill_links
-    setup_workflow_hook "Claude Code" "$CLAUDE_HOOKS_DIR" "$CLAUDE_SETTINGS_FILE" "claude-hook"
+    if $USE_CLAUDE; then
+        create_skill_links
+        setup_workflow_hook "Claude Code" "$CLAUDE_HOOKS_DIR" "$CLAUDE_SETTINGS_FILE" "claude-hook"
+    fi
     install_codex_skills
     install_agents
     install_rules
@@ -1001,15 +1032,17 @@ main() {
         info "Claude skills/agents 디렉터리를 처음 만들었습니다. Claude Code를 한 번 재시작하세요."
     fi
     if [[ "$INSTALL_SCOPE" == "global" ]]; then
-        info "스킬 확인: Claude Code에서 /skills list 실행"
+        if $USE_CLAUDE; then info "스킬 확인: Claude Code에서 /skills list 실행"; fi
         if $USE_CODEX; then
             info "Codex 스킬: $CODEX_SKILLS_DIR"
             info "Codex 에이전트: $CODEX_AGENTS_DIR"
         fi
     else
         info "설치된 프로젝트 경로: $INSTALL_BASE_DIR"
-        info "Claude 스킬: $CLAUDE_SKILLS_DIR"
-        info "Claude 에이전트: $CLAUDE_AGENTS_DIR"
+        if $USE_CLAUDE; then
+            info "Claude 스킬: $CLAUDE_SKILLS_DIR"
+            info "Claude 에이전트: $CLAUDE_AGENTS_DIR"
+        fi
         if $USE_CODEX; then
             info "Codex 스킬: $CODEX_SKILLS_DIR"
             info "Codex 에이전트: $CODEX_AGENTS_DIR"

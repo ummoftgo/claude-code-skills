@@ -16,6 +16,10 @@ def main() -> int:
     parser.add_argument("--platform", choices=("posix", "windows"), required=True)
     parser.add_argument("--field", choices=("name", "source"), default="name")
     parser.add_argument("--name", help="limit the query to one component")
+    parser.add_argument(
+        "--include-retired", action="store_true",
+        help="also list components that are no longer shipped, so an uninstaller can remove them",
+    )
     args = parser.parse_args()
 
     with args.catalog.open(encoding="utf-8") as file:
@@ -26,6 +30,8 @@ def main() -> int:
         if component.get("kind") != args.kind:
             continue
         if args.name is not None and component.get("name") != args.name:
+            continue
+        if component.get("retired") is True and not args.include_retired:
             continue
         if component.get("support", {}).get(args.client, {}).get(args.platform) is True:
             if args.field == "name":

@@ -639,11 +639,14 @@ class SkillContractTest(SkillReadingMixin, unittest.TestCase):
         self.assertIn("wait for explicit user approval", skill)
         self.assertIn("does not need to be asked again", skill)
 
-    def test_web_parallel_dispatch_requires_approval_before_workers(self) -> None:
-        skill = self.read("skills/web-parallel-dispatch/SKILL.md")
-        approval = skill.index("wait for explicit user approval")
-        dispatch = skill.index("Dispatch in parallel")
-        self.assertLess(approval, dispatch)
+    def test_parallel_split_requires_authorization_before_workers(self) -> None:
+        skill = self.read("skills/plan-and-build/SKILL.md")
+        split = skill[skill.index("## 4. Split independent work"):]
+        approval = split.index("wait for explicit user approval")
+        briefing = split.index("Give each worker:")
+        self.assertLess(approval, briefing)
+        # 웹 분할 패턴은 독립 스킬이 아니라 이 스킬의 참조다.
+        self.assertIn("references/web-dispatch-patterns.md", split)
 
     def test_systematic_debugging_has_no_template_placeholders(self) -> None:
         skill = self.read("skills/systematic-debugging/SKILL.md")

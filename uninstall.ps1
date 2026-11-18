@@ -56,7 +56,7 @@ if (-not (Read-YesNo "Remove repository-owned components from $root?" $false)) {
 try {
     foreach ($client in $clients) {
         $skillDirectory = if ($client -eq 'claude') { $layout.ClaudeSkills } else { $layout.CodexSkills }
-        foreach ($component in Get-SupportedComponents -Client $client -Platform windows -Kind skill) {
+        foreach ($component in Get-SupportedComponents -Client $client -Platform windows -Kind skill -IncludeRetired) {
             Remove-ManagedComponent -Layout $layout -Component $component -Client $client -TargetDirectory $skillDirectory | Out-Null
         }
         $agentDirectory = if ($client -eq 'claude') { $layout.ClaudeAgents } else { $layout.CodexAgents }

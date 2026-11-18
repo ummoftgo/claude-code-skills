@@ -22,12 +22,15 @@ function Get-SupportedComponents {
     param(
         [Parameter(Mandatory = $true)][ValidateSet('claude', 'codex')][string]$Client,
         [Parameter(Mandatory = $true)][ValidateSet('posix', 'windows')][string]$Platform,
-        [ValidateSet('skill', 'agent', 'hook', 'rule')][string]$Kind
+        [ValidateSet('skill', 'agent', 'hook', 'rule')][string]$Kind,
+        # 더는 배포하지 않는 항목. 제거기만 포함해 이전 설치본을 지운다.
+        [switch]$IncludeRetired
     )
     return @(Get-ComponentCatalog | Where-Object {
         $support = $_.support.$Client.$Platform
         $kindMatches = [string]::IsNullOrEmpty($Kind) -or $_.kind -eq $Kind
-        $support -eq $true -and $kindMatches
+        $retired = $_.PSObject.Properties.Name -contains 'retired' -and $_.retired -eq $true
+        $support -eq $true -and $kindMatches -and ($IncludeRetired -or -not $retired)
     })
 }
 

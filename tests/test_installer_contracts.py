@@ -112,11 +112,28 @@ class ComponentCatalogTest(unittest.TestCase):
         component = next(item for item in components if item["name"] == "codex-delegate")
         self.assertEqual(component["support"]["codex"], {"posix": False, "windows": False})
 
+    def test_a_retired_skill_is_listed_only_for_removal(self) -> None:
+        def names(*extra: str) -> list[str]:
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "catalog.py"), str(CATALOG),
+                 "--kind", "skill", "--client", "codex", "--platform", "posix", *extra],
+                capture_output=True, text=True, check=True,
+            )
+            return done.stdout.split()
+
+        self.assertNotIn("web-parallel-dispatch", names())
+        self.assertIn("web-parallel-dispatch", names("--include-retired"))
+        self.assertIn("--include-retired", (ROOT / "uninstall.sh").read_text(encoding="utf-8"))
+        self.assertIn("-IncludeRetired", (ROOT / "uninstall.ps1").read_text(encoding="utf-8"))
+
     def test_catalog_names_are_unique_and_every_source_exists(self) -> None:
         components = json.loads(CATALOG.read_text(encoding="utf-8"))["components"]
         keys = [(item["kind"], item["name"]) for item in components]
         self.assertEqual(len(keys), len(set(keys)))
         for component in components:
+            if component.get("retired") is True:
+                self.assertNotIn("source", component)
+                continue
             source = component["source"]
             paths = [source] if isinstance(source, str) else list(source.values())
             for relative in paths:
@@ -131,6 +148,7 @@ class ComponentCatalogTest(unittest.TestCase):
                     expected = {
                         item["name"] for item in components
                         if item["kind"] == kind and item["support"][client][platform]
+                        and item.get("retired") is not True
                     }
                     result = subprocess.run(
                         [sys.executable, str(CATALOG_TOOL), str(CATALOG),

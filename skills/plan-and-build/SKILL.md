@@ -131,7 +131,7 @@ Parallelize only when all are true:
 - Shared API, schema, component, or data contracts are already written.
 - Agent or parallel execution tools are available.
 
-Keep work sequential when scopes overlap, requirements are unsettled, or integration risk outweighs the time saved. For web backend/frontend splits, invoke `web-parallel-dispatch` if installed.
+Keep work sequential when scopes overlap, requirements are unsettled, or integration risk outweighs the time saved. For a web split — backend and frontend, layout and logic, or several pages — read [references/web-dispatch-patterns.md](references/web-dispatch-patterns.md) for the patterns, worker prompt templates, and integration checks.
 
 Before dispatching parallel workers, state their responsibilities, file ownership boundaries, shared contracts, and why the split is safe. Reuse an explicit request for parallel execution, earlier approval for this scope, or applicable project instructions that permit parallel execution. When that authorization covers the proposed split, announce the split and proceed without asking again. An implementation request alone is not parallel authorization. If no existing authorization covers the split, ask whether to proceed and wait for explicit user approval; continue independent work that does not depend on that answer. Reopen the decision only when the split introduces a material scope, cost, or operational-risk change beyond the existing authorization. When work remains sequential, record the reason and continue.
 

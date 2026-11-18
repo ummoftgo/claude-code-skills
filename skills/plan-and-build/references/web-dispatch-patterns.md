@@ -1,8 +1,27 @@
-# Web Parallel Dispatch — Pattern Reference
+# Web Dispatch Patterns
 
-Full agent prompt templates and guidance for each dispatch pattern.
+Read this from `plan-and-build` §4 when the split is a web one: backend and frontend, layout and
+logic, or several pages. §4 owns when to parallelize, authorization, worker briefs, and
+integration; this file adds only the web-specific patterns, prompt templates, and checks.
 
-Adapt the chosen template to the assigned scope and verification strategy from SKILL.md. Include existing evidence, ownership of any new tests, and the integration checks left to the lead; a template does not authorize additional test files or a new test framework.
+| Pattern | When to use | Workers |
+|---------|-------------|---------|
+| **API First** | API spec finalized, both sides ready | PHP backend + frontend |
+| **Frontend Split** | Large page with distinct layout vs. logic work | Layout + JS/logic |
+| **Multi-Page** | 2+ independent pages need implementation | One per page |
+| **Full-Stack 3-Way** | New feature from scratch, DB not yet designed | DB, then API + frontend |
+
+Write the shared contract (API spec, DB schema, or component interface) before dispatching, and
+query framework docs for each layer first when `use-context7` is installed.
+
+Adapt the chosen template to the assigned scope and verification strategy. Include existing evidence, ownership of any new tests, and the integration checks left to the lead; a template does not authorize additional test files or a new test framework.
+
+After the workers return, check the web-specific seams on top of §4's integration step:
+
+- API endpoint names and methods match between PHP and frontend
+- DB column names match API field names match frontend variable names
+- Error handling paths are consistent across layers
+- The happy path runs end to end in the application
 
 ## Table of Contents
 1. [API First Pattern](#1-api-first-pattern)

@@ -103,8 +103,9 @@ set_manifest_path() {
     mapfile -t ALL_AGENTS < <(catalog_names agent claude)
 }
 
+# 더는 배포하지 않는 항목도 포함한다. 이전 버전이 설치한 것을 지울 수 있어야 한다.
 catalog_names() {
-    python3 "$CATALOG_TOOL" "$COMPONENT_CATALOG" --kind "$1" --client "$2" --platform posix
+    python3 "$CATALOG_TOOL" "$COMPONENT_CATALOG" --kind "$1" --client "$2" --platform posix --include-retired
 }
 
 manifest_hash() {
