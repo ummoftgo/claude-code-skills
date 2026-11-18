@@ -18,7 +18,7 @@ Inspect the repository instructions and relevant code before deciding.
 
 ## 2. Write the specification and plan
 
-Before editing implementation code, create one concise planning artifact. Follow an existing project convention when present; otherwise use `.tasks/plans/{yyyy-mm-dd}-{slug}.md`.
+Before editing implementation code, settle on one planning artifact. **Reuse the plan source that already exists** when it covers this scope and its completion criteria — a project spec, a lead's brief, or a plan the user approved — and record open decisions there when you may write to it, or in your reply when it was given read-only. Create a new artifact only when none exists: follow the project's convention, otherwise use `.tasks/plans/{yyyy-mm-dd}-{slug}.md`.
 
 Include:
 
@@ -34,55 +34,16 @@ Keep the artifact short enough to guide implementation. Ask only for missing inf
 
 ### Resolve ambiguity before planning further
 
-Run this scan once, after the goal is clear and before the specification hardens, to decide
-which unknowns are worth a question.
+Run this once, after the goal is clear and before the specification hardens. Score scope, data
+and state, interface contract, trust boundary, failure and edges, measurable completion, and
+unresolved markers as Clear / Partial / Missing. Carry **at most five questions** forward, ranked
+by impact × uncertainty, each led by a recommendation; ask dependent questions one at a time and
+stop as soon as the deciding uncertainty is resolved. Record answers under `## Clarifications`
+and whatever stays unasked under `## Deferred` with what it blocks.
 
-Score each category **Clear / Partial / Missing**. Keep the map to yourself; show it only when
-you end up asking nothing.
-
-| # | Category | Covers |
-|---|---|---|
-| 1 | Scope and non-goals | What is explicitly out; which user roles differ |
-| 2 | Data and state | Entities, relationships, identity, **lifecycle** (retention, expiry, deletion), state transitions, migration, rollback, old/new coexistence |
-| 3 | Interface contract | Request/response shape, error format, the boundary between callers, version compatibility, deployment order |
-| 4 | Auth, permission, and trust boundary | Who may call it, what input is trusted, **and what the response exposes** |
-| 5 | Failure and edges | Errors, empty and loading states, concurrency, timeout, retry, idempotency, recovery |
-| 6 | Measurable completion | Whether each acceptance criterion can actually be checked; performance limits when relevant |
-| 7 | Unresolved markers | TODOs, placeholders, and vague adjectives used without a number |
-
-Check these only when the trigger fits: user-facing UI → accessibility · an existing localized
-surface → i18n · async work or an external integration → observability (who notices the failure).
-
-**Compliance is not a standing scan category here.** Ordinary data lifecycle — retention,
-expiry, deletion — always belongs to category 2 above. What is excluded is the separate
-compliance layer: *legally or contractually mandated* retention periods, deletion requests,
-consent, data residency, and audit trails. When a task does carry a
-stated legal or contractual obligation, record it in `Current context` as an external constraint
-and turn it into an acceptance criterion — do not assume the auth and permission category covers
-it, because it does not.
-
-Then:
-
-1. Rank the Partial and Missing categories by **impact × uncertainty** and carry **at most five
-   questions** forward. Set aside anything that would not change implementation or verification,
-   and anything that can safely wait for the plan itself — set aside means recorded under
-   `## Deferred`, not silently dropped.
-2. **Ask dependent questions one at a time; group independent ones two or three together.** Lead
-   each with a recommendation and the reason for it, so the user can accept rather than compose.
-3. Recompute after each round. **Stop as soon as the deciding uncertainty is resolved** — the
-   limit of five is a ceiling, not a quota.
-4. Whatever remains unasked goes under `## Deferred` with what it blocks. Not asking is not the
-   same as being clear, and only the written record keeps those apart.
-5. Record answers under `## Clarifications` as `- Q: … → A: …`, then fold each into the
-   requirement it affects. Where an answer contradicts an earlier line, **replace that line**
-   rather than adding a second one.
-
-Use a structured question tool when the environment has one; otherwise ask in plain text. The
-contract is the shape — a recommendation with each question, at most five, dependent questions
-sequential, early exit, and the leftovers written down — not any particular tool.
-
-This scan runs *inside* the workflow. The scope gate in §1 comes first: a small localized edit
-with an obvious answer leaves the workflow entirely and never reaches this table.
+Read [references/ambiguity-scan.md](references/ambiguity-scan.md) for the category table, the
+conditional checks, and the compliance exclusion when more than one category is Partial or
+Missing. A small localized edit never reaches this scan — the scope gate in §1 comes first.
 
 ### Identify requirements when the work needs tracing
 
@@ -199,7 +160,7 @@ code drift apart**:
 - the verification strategy for a step.
 
 Re-run the ambiguity scan only for the categories the change touches — a storage change reopens
-categories 2 and 5 of that table, not all seven. Ask for approval again **only when the changed decision
+categories 2 and 5 of the table in `references/ambiguity-scan.md`, not all seven. Ask for approval again **only when the changed decision
 falls outside existing authority and meets the design checkpoint above**; record and continue
 corrections within the approved or delegated scope.
 
