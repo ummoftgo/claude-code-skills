@@ -627,13 +627,26 @@ main() {
     info "프로그램·패키지(phpstan, codex 등)는 제거하지 않습니다."
     info "이 저장소가 소유한 스킬/훅/에이전트 링크·파일만 제거합니다."
 
+    # install.sh와 같은 선택값. 한쪽만 설치한 환경에서 다른 쪽 설정 경로 검사로 막히지 않게 한다.
+    local clients=()
+    case "${INSTALL_CLIENTS:-both}" in
+        claude) clients=(claude) ;;
+        codex) clients=(codex) ;;
+        both) clients=(claude codex) ;;
+        *) warn "INSTALL_CLIENTS는 claude, codex, both 중 하나여야 합니다: $INSTALL_CLIENTS"; return 1 ;;
+    esac
+
     ask_uninstall_scope
-    python3 "$SCRIPT_DIR/scripts/config_paths.py" --scope "$UNINSTALL_SCOPE" --clients claude codex || return 1
+    python3 "$SCRIPT_DIR/scripts/config_paths.py" --scope "$UNINSTALL_SCOPE" --clients "${clients[@]}" || return 1
     set_manifest_path
-    remove_claude_skills
-    remove_workflow_hook "Claude Code" "$CLAUDE_HOOKS_DIR" "$CLAUDE_SETTINGS_FILE"
-    remove_codex_skills
-    remove_workflow_hook "Codex" "$CODEX_HOOKS_DIR" "$CODEX_HOOKS_FILE"
+    if [[ " ${clients[*]} " == *" claude "* ]]; then
+        remove_claude_skills
+        remove_workflow_hook "Claude Code" "$CLAUDE_HOOKS_DIR" "$CLAUDE_SETTINGS_FILE"
+    fi
+    if [[ " ${clients[*]} " == *" codex "* ]]; then
+        remove_codex_skills
+        remove_workflow_hook "Codex" "$CODEX_HOOKS_DIR" "$CODEX_HOOKS_FILE"
+    fi
     remove_agents
     remove_rules
 

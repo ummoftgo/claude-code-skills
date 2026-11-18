@@ -42,6 +42,18 @@ SUBSTANTIAL = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
+# Work whose size shows in what is asked rather than in a "new feature" phrase.
+SCALE_WORK = re.compile(
+    r"최적화|업그레이드|마이그레이션|리팩터|리팩토|재작성|재설계|포팅|"
+    r"\b(?:refactor|migrat|upgrad|rewrit|redesign)\w*",
+    re.IGNORECASE,
+)
+
+# A request that enumerates separate changes: two or more list items that each ask for one.
+# Items without an action word are context (an environment preamble, a list of paths).
+LIST_ITEM = re.compile(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+(\S.*)$")
+MULTI_ITEM_MIN_LENGTH = 120
+
 SMALL_EDIT = re.compile(
     r"(?:작은|간단한?|사소한?|한\s*줄|한\s*글자|오타|문구만|색상만)|"
     r"\b(?:tiny|small|trivial|one[- ]line|typo|copy[- ]only)\b",
@@ -139,25 +151,36 @@ SELECTIVE_GIT_INTENT = re.compile(
 )
 
 # Prompts no person typed: a compaction summary, a relayed agent message, a fixed reviewer
-# template. Each needs its opening line and a structural marker, so a person who happens to
-# start with the same words is still heard. A lead's assignment to a worker is a real task
-# and is not listed here.
+# template. Each needs its opening line and a marker from the template's body, so a person who
+# happens to start with the same words is still heard. A lead's assignment to a worker is a
+# real task and is not listed here.
 AUTOMATED_PROMPTS = (
-    (r"This session is being continued from a previous conversation that ran out of context", ""),
-    (r"Another Claude session sent a message", "<teammate-message"),
-    (r"Here is a note offered by a side agent:\s*>", ""),
-    (r"You are an independent second-opinion reviewer from a different model family", "TRUST AND WRITE STATE"),
+    (
+        r"This session is being continued from a previous conversation that ran out of context",
+        "The summary below covers the earlier portion",
+    ),
+    (r"Another Claude session sent a message", "-message "),
+    (r"Here is a note offered by a side agent:", "> Heads up"),
+    (
+        r"You are an independent second-opinion reviewer from a different model family",
+        "TRUST AND WRITE STATE",
+    ),
     (r"Review this change for security vulnerabilities\.", "Changed files (you may Read these"),
     (r"당신은 코드리뷰 findings의 교차검증자입니다", "<FINDINGS>"),
-    # The review bot opens with a persona that varies; its fixed body does not.
-    (r'[^\n]*\n?당신은 "[^"\n]+"(?: 역할로 코드 리뷰를 수행합니다|의 2차\(누락 점검\) 리뷰어입니다)', "stdin의 <context>"),
+    # The review bot opens with a persona sentence that varies, then a fixed role line.
+    (
+        r'(?:당신은 [^\n]*입니다\.[^\n]*\n)?당신은 "[^"\n]+"'
+        r"(?: 역할로 코드 리뷰를 수행합니다|의 2차\(누락 점검\) 리뷰어입니다)",
+        "stdin의 <context>",
+    ),
 )
 
 
 def is_automated(prompt: str) -> bool:
+    # Strip first: a leading \s* in front of these patterns backtracks on long whitespace.
+    text = prompt.lstrip()
     return any(
-        re.match(r"\s*" + opening, prompt) and marker in prompt
-        for opening, marker in AUTOMATED_PROMPTS
+        re.match(opening, text) and marker in text for opening, marker in AUTOMATED_PROMPTS
     )
 
 
@@ -174,7 +197,8 @@ EVIDENCE_REVIEW_REMINDER = (
     "use evidence-first-review even for a PR or branch; a first-time PR/branch review uses "
     "branch-merge-review; a narrower review uses the matching quality or security skill. "
     "Within the read-only review, do not modify the reviewed files, install tools, or change "
-    "Git state; write a result file only at a path the request names. A no-change constraint on one scope does not withdraw "
+    "Git state; write a result file only at a path the user named, or a lead named within the "
+    "scope the user gave it. A no-change constraint on one scope does not withdraw "
     "authorization for separate implementation work."
 )
 
@@ -190,15 +214,15 @@ def normalize(prompt: str) -> str:
     return " ".join(prompt.split())
 
 
-def should_plan_and_build(text: str) -> bool:
-    if not text or not ACTION.search(text):
+def should_plan_and_build(text: str, *, multi_item: bool = False) -> bool:
+    if not text or not (ACTION.search(text) or SCALE_WORK.search(text)):
         return False
     # ponytail: keyword intent only; use explicit scope metadata if routing must decide authority.
     mixed_intent = EVIDENCE_REVIEW_INTENT.search(text) and EXPLICIT_MUTATION.search(text)
     if NO_CHANGES.search(text) and not mixed_intent:
         return False
 
-    substantial = bool(SUBSTANTIAL.search(text))
+    substantial = bool(SUBSTANTIAL.search(text) or SCALE_WORK.search(text) or multi_item)
     if SMALL_EDIT.search(text) and not substantial:
         return False
     if REVIEW_INTENT.search(text) and not EXPLICIT_MUTATION.search(text):
@@ -232,7 +256,11 @@ def reminders_for(prompt: str) -> list[str]:
         return []
     text = normalize(prompt)
     reminders: list[str] = []
-    if should_plan_and_build(text):
+    multi_item = (
+        len(text) >= MULTI_ITEM_MIN_LENGTH
+        and sum(1 for item in LIST_ITEM.findall(prompt) if ACTION.search(item)) >= 2
+    )
+    if should_plan_and_build(text, multi_item=multi_item):
         reminders.append(PLAN_REMINDER)
     if should_evidence_first_review(text):
         reminders.append(EVIDENCE_REVIEW_REMINDER)

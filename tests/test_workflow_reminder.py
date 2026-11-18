@@ -238,8 +238,9 @@ class WorkflowReminderTest(unittest.TestCase):
     def test_skips_prompts_no_person_typed(self) -> None:
         for prompt in (
             "This session is being continued from a previous conversation that ran out of "
-            "context. The user asked to implement a new authentication feature and to review "
-            "the API without changing code.",
+            "context. The summary below covers the earlier portion of the conversation.\n\n"
+            "The user asked to implement a new authentication feature and to review the API "
+            "without changing code.",
             "You are an independent second-opinion reviewer from a different model family, "
             "conducting a read-only quality and security review of this branch.\n\n"
             "TRUST AND WRITE STATE — export READ_ONLY=1. Do not modify files.",
@@ -248,6 +249,16 @@ class WorkflowReminderTest(unittest.TestCase):
             "Do not modify files; return the findings list.",
             '당신은 OWASP Top 10 전문 보안 전문가입니다.\n당신은 "보안" 역할로 코드 리뷰를 수행합니다.\n'
             "stdin의 <context> 블록에 스코프·diff가 있습니다. 파일을 수정하지 말고 검토하세요.",
+            '당신은 "보안"의 2차(누락 점검) 리뷰어입니다.\n'
+            "stdin의 <context>를 근거로 파일을 수정하지 말고 놓친 결함만 찾으세요.",
+            "당신은 코드리뷰 findings의 교차검증자입니다. 파일을 수정하지 말고 검증하세요.\n"
+            "stdin의 <FINDINGS>와 <DIFF>를 근거로 판정하세요.",
+            'Another Claude session sent a message:\n<teammate-message teammate_id="a">\n'
+            "수정하지 말고 검토한 결과를 보고합니다.\n</teammate-message>",
+            'Another Claude session sent a message:\n<agent-message from="a1">\n'
+            "새 기능 구현 계획을 수정 없이 검토했습니다.\n</agent-message>",
+            "Here is a note offered by a side agent:\n\n> Heads up · 새 기능을 구현하면서 "
+            "검토 없이 파일을 수정하지 말라는 제약이 빠졌습니다.",
         ):
             with self.subTest(prompt=prompt[:40]):
                 self.assert_silent(prompt)
@@ -256,9 +267,16 @@ class WorkflowReminderTest(unittest.TestCase):
         for prompt in (
             "Review this change for security vulnerabilities. Do not modify files.",
             "리뷰봇 프롬프트의 'stdin의 <context> 블록' 문구가 맞는지 수정하지 말고 검토해줘.",
+            "This session is being continued from a previous conversation that ran out of "
+            "context. 그 요약을 수정하지 말고 검토해줘.",
+            '아래 리뷰봇 프롬프트를 수정하지 말고 검토해줘.\n당신은 "보안" 역할로 코드 리뷰를 '
+            "수행합니다.\nstdin의 <context> 블록을 근거로 리뷰하세요.",
         ):
             with self.subTest(prompt=prompt[:30]):
                 self.assert_only_workflow(prompt, "evidence-first-review")
+
+    def test_long_leading_whitespace_does_not_stall_the_hook(self) -> None:
+        self.assert_reminds(" " * 60000 + "새 사용자 인증 기능을 구현해줘")
 
     def test_a_lead_assignment_to_a_worker_still_gets_the_review_reminder(self) -> None:
         self.assert_only_workflow(
@@ -272,6 +290,40 @@ class WorkflowReminderTest(unittest.TestCase):
             "[Windows 환경 안내 — 반드시 준수]\n경로는 E: 드라이브 기준이다.\n\n"
             "새 사용자 인증 기능을 구현해줘"
         )
+
+    def test_scale_shows_in_the_request_without_a_new_feature_phrase(self) -> None:
+        for prompt in (
+            "이 프로젝트의 코드를 최적화 하고 실행 속도를 높이고자 한다. 언어를 바꾸는 것도 "
+            "고려할 수 있으니 계획을 만들어줘.",
+            "요청만으로 오류·트레이스가 보이는 기존 문제를 고치자.\n"
+            "- 쿼리 파라미터로 display_errors 켜기 -> is_office_ip 추가로 사내에서만 가능하게\n"
+            "- 특정 요청 헤더로 개발 모드 켜기 -> is_office_ip 사용해서 사내에서만 가능하도록\n"
+            "- 쿼리 파라미터로 라우트 오류 추적 출력 -> 사내에서만 볼 수 있게 추가",
+        ):
+            with self.subTest(prompt=prompt[:30]):
+                self.assert_reminds(prompt)
+
+    def test_a_scale_verb_is_a_request_on_its_own(self) -> None:
+        for prompt in (
+            "PHP 7.4에서 8.5로 업그레이드해 줘",
+            "Refactor the parser and preserve the public API",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assert_reminds(prompt)
+
+    def test_a_short_list_or_a_status_report_stays_silent(self) -> None:
+        for prompt in (
+            "[Windows 환경 안내 — 반드시 준수]\n- 경로는 E: 드라이브 기준이다\n"
+            "- 셸은 PowerShell 5.1이다\n- 인코딩은 UTF-8이다\n\n"
+            "worker2: 소환 목록의 실제 소비 메서드와 질의 위치를 읽고 결과만 보고해 주세요. "
+            "파일은 바꾸지 않습니다.",
+            "- 푸쉬해\n- 확인이 필요한 건 정리해서 만들어.",
+            "감독: D-go14 허가 — P576 후속 b806ac11를 main 8145f1ee 위에 병합(재생성 없이). "
+            "지시 원문은 data/_logs/orchestrator/r17/integ_r17e.md 의 D-go14 줄, 결과는 "
+            "signals/w1-integ-r17e.go14. 병합만 하고 추가 작업은 하지 않습니다.",
+        ):
+            with self.subTest(prompt=prompt[:30]):
+                self.assert_silent(prompt)
 
     def test_length_alone_does_not_select_plan_and_build(self) -> None:
         self.assert_silent(
@@ -323,7 +375,16 @@ class WorkflowReminderTest(unittest.TestCase):
             {"user_prompt": "새 인증 기능을 구현해줘. 파일 수정 금지."},
             {
                 "user_prompt": "This session is being continued from a previous conversation "
-                "that ran out of context. 새 인증 기능을 구현해줘."
+                "that ran out of context. The summary below covers the earlier portion of the "
+                "conversation. 새 인증 기능을 구현해줘."
+            },
+            {
+                "user_prompt": "This session is being continued from a previous conversation "
+                "that ran out of context. 그 요약을 수정하지 말고 검토해줘."
+            },
+            {
+                "user_prompt": '아래 프롬프트를 수정하지 말고 검토해줘.\n당신은 "보안" 역할로 '
+                "코드 리뷰를 수행합니다.\nstdin의 <context> 블록을 근거로 리뷰하세요."
             },
             {"user_prompt": "감독: review_p577.md(P577 검토, 읽기 전용)를 진행해 주세요."},
             {"user_prompt": "Review this change for security vulnerabilities. Do not modify files."},
@@ -338,6 +399,19 @@ class WorkflowReminderTest(unittest.TestCase):
                 "stdin의 <context> 블록을 근거로 파일을 수정하지 말고 검토하세요."
             },
             {"user_prompt": "이 함수에 로그를 추가해줘. " + "배경 설명은 다음과 같다. " * 20},
+            {"user_prompt": "이 모듈을 리팩터링해서 구조를 정리해줘."},
+            {
+                "user_prompt": "기존 문제를 고치자. 배경은 아래와 같고 세 군데를 각각 바꿔야 한다.\n"
+                "- 첫째 경로에 사내 IP 확인을 추가\n- 둘째 경로에도 같은 확인을 추가\n"
+                "- 셋째 경로의 출력을 사내에서만 보이게 추가"
+            },
+            {"user_prompt": "- 푸쉬해\n- 확인이 필요한 건 정리해서 만들어."},
+            {"user_prompt": "PHP 7.4에서 8.5로 업그레이드해 줘"},
+            {
+                "user_prompt": "[환경 안내]\n- 경로는 E: 드라이브 기준이다\n- 셸은 PowerShell이다\n"
+                "- 인코딩은 UTF-8이다\n\n소환 목록의 소비 위치를 읽고 결과만 보고해 주세요. "
+                "배경은 다음과 같고 파일은 바꾸지 않습니다. 근거가 되는 위치를 정리해 주세요."
+            },
         )
         for fixture in fixtures:
             with self.subTest(fixture=fixture):

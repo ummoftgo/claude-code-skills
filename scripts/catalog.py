@@ -38,6 +38,8 @@ def main() -> int:
                 print(component["name"])
             else:
                 source = component.get("source")
+                if source is None:
+                    continue
                 if isinstance(source, str):
                     print(source)
                 elif component["kind"] == "agent":

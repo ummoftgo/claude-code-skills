@@ -645,7 +645,7 @@ class SkillContractTest(SkillReadingMixin, unittest.TestCase):
         approval = split.index("wait for explicit user approval")
         briefing = split.index("Give each worker:")
         self.assertLess(approval, briefing)
-        # 웹 분할 패턴은 독립 스킬이 아니라 이 스킬의 참조다.
+        # The web split patterns are a reference of this skill, not a skill of their own.
         self.assertIn("references/web-dispatch-patterns.md", split)
 
     def test_systematic_debugging_has_no_template_placeholders(self) -> None:
@@ -702,7 +702,7 @@ class SkillContractTest(SkillReadingMixin, unittest.TestCase):
             "skills/branch-merge-review/references/consolidated-report-template.md"
         )
         self.assertIn("codex -a never -s read-only exec -", skill)
-        # 리드가 Codex일 때의 반대 방향: 읽기 도구만 남기고 MCP 서버를 끊는다.
+        # The other direction, for a Codex lead: file-reading tools only, no MCP servers.
         self.assertIn(
             'claude -p --restricted --tools "Read,Grep,Glob" --strict-mcp-config', skill
         )
@@ -710,7 +710,7 @@ class SkillContractTest(SkillReadingMixin, unittest.TestCase):
         self.assertIn("Never put the lead's findings in the prompt", skill)
         self.assertIn("Never add the lead's own findings", prompts)
         self.assertIn("do not start a cross-model pass of your own", prompts)
-        # 상대 모델만 낸 발견이 리드의 판정에서 조용히 사라지면 안 된다.
+        # A finding only the peer raised must not vanish under the lead's judgement.
         self.assertIn("never drop a peer-only finding silently", skill)
         self.assertIn("the report must say that the review was single-model", skill)
         self.assertIn("- **Source**: Claude + Codex | Claude | Codex", template)

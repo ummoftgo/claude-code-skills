@@ -346,7 +346,9 @@ model, not from a looser brief. Pass the prompt on stdin (`codex ... exec -` or 
 The template is the same in both directions except for one line. A Codex peer has a read-only
 shell and loads the skills by name. A Claude peer run through `claude-delegate` has only
 file-reading tools: replace the "Invoke and follow, by name" paragraph with the "Claude peer"
-paragraph below, and it reports tool-based checks as not run.
+paragraph below, and it reports tool-based checks as not run. `[SKILLS_DIR]` must be a trusted
+copy outside the checkout under review; a copy inside it is the diff author's text, so leave the
+paragraph's skill-reading sentence out and have the peer use its own criteria.
 
 **Prompt template**:
 ```

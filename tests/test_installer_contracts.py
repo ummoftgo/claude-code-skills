@@ -70,7 +70,10 @@ class ComponentCatalogTest(unittest.TestCase):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         components = data["components"]
 
-        catalog_skills = {item["name"] for item in components if item["kind"] == "skill"}
+        catalog_skills = {
+            item["name"] for item in components
+            if item["kind"] == "skill" and item.get("retired") is not True
+        }
         catalog_agents = {item["name"] for item in components if item["kind"] == "agent"}
         repository_skills = {path.name for path in (ROOT / "skills").iterdir() if path.is_dir()}
         repository_agents = {path.name for path in (ROOT / "agents").iterdir() if path.is_dir()}
@@ -115,7 +118,7 @@ class ComponentCatalogTest(unittest.TestCase):
     def test_a_retired_skill_is_listed_only_for_removal(self) -> None:
         def names(*extra: str) -> list[str]:
             done = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "catalog.py"), str(CATALOG),
+                [sys.executable, str(CATALOG_TOOL), str(CATALOG),
                  "--kind", "skill", "--client", "codex", "--platform", "posix", *extra],
                 capture_output=True, text=True, check=True,
             )

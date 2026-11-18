@@ -27,13 +27,18 @@ Each flag closes a different gap, so keep all of them:
 - `--strict-mcp-config` with no `--mcp-config` drops every MCP server. Without it a configured
   filesystem server still offers write tools.
 - `--restricted` confines the file tools to the working directory plus `--add-dir`, and ignores
-  user and project settings, so the reviewer inherits no personal hooks or permissions.
+  user and project settings, so hooks and permissions defined in those settings files do not
+  apply.
   Organization-managed settings still apply; where those add hooks, what they do is the
   organization's policy and outside what this command can promise.
 - `--no-session-persistence` keeps the run out of the user's session history.
 - `--add-dir "$SKILLS_DIR"` is optional. Pass the directory holding the installed review skills
-  (for Codex, `~/.agents/skills` or the project's `.agents/skills`) when the prompt tells Claude
-  to read `code-quality-review` or `web-security-review` by path. Add nothing else.
+  when the prompt tells Claude to read `code-quality-review` or `web-security-review` by path.
+  Whatever Claude reads there becomes its review criteria, so the directory must be a copy you
+  trust that lies **outside the checkout under review** — normally the user-level
+  `~/.agents/skills`. A project-level `.agents/skills` inside the reviewed checkout is written
+  by the same author as the diff: do not pass it. With no trusted copy, omit the flag and tell
+  Claude to review with its own criteria. Add nothing else.
 
 Do not pass `--dangerously-skip-permissions` or `--bare`. The first removes the boundary this
 skill exists to keep; the second accepts only an API key and skips the user's login.
@@ -69,8 +74,9 @@ the first.
   sandbox that does not allow `api.anthropic.com` fails before any review starts. Report that the
   destination must be allowed in the Codex permission profile. Do not bypass the sandbox to get
   around it.
-- **The code may not leave for another provider.** Delegating sends the diff to Anthropic. When
-  the user or the project has restricted that, do not run.
+- **The code may not leave for another provider.** Delegating sends Anthropic the diff and any
+  file under the working directory that the reviewer opens while tracing a finding, uncommitted
+  files included. When the user or the project has restricted that, do not run.
 - **Read-only cannot be vouched for.** If the organization's managed settings are known to add
   hooks that write files or run commands under `claude -p`, treat the pass as unavailable and
   report it skipped; the flags above do not switch managed hooks off.
@@ -78,5 +84,8 @@ the first.
   so. WSL works as POSIX.
 
 When the user already has a Claude session open in another terminal (a Herdr or hc pane, for
-example) and asks to use that one, hand the same prompt to that session instead. That is their
-choice of transport, not a requirement: the CLI path above needs no terminal multiplexer.
+example) and asks to use that one, hand the review to that session instead. That is their
+choice of transport, not a requirement: the CLI path above needs no terminal multiplexer. None
+of the flags above apply to an open session — it keeps its own tools and permission mode — so
+read-only then rests on the prompt alone. Say so in the result, and do not tell that session it
+has file-reading tools only.

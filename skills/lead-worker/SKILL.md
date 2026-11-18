@@ -56,6 +56,10 @@ A worker starts without the lead's context. Each assignment states:
 - where the result goes — a named file, a signal, or the reply — and what it must contain;
 - the verification expected, and existing evidence the worker may reuse.
 
+A lead grants a stage only what the user granted the lead. Committing, pushing, writing outside
+the repository, and handing implementation to another model go into a brief only when the user
+allowed them.
+
 Send one instruction through one channel. The same assignment as both a signal file and a direct
 prompt gets done twice or read as two tasks.
 
