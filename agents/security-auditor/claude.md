@@ -1,7 +1,7 @@
 ---
 name: security-auditor
 description: |
-  Security specialist for PHP backend and multi-stack frontend code. Use this agent when performing security audits, reviewing authentication/authorization logic, checking for injection vulnerabilities, or validating security-sensitive code changes. Activates automatically for security review tasks.
+  Security specialist for PHP backend and multi-stack frontend code. Use this agent when performing security audits, reviewing authentication/authorization logic, checking for injection vulnerabilities, or validating security-sensitive code changes. Delegate when a security review is requested or a security-sensitive change needs an independent pass.
 
   Examples:
   - "이 코드 보안 검토해줘"

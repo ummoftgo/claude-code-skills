@@ -1,7 +1,7 @@
 ---
 name: php-backend-developer
 description: |
-  PHP backend development specialist for the team's server-side work. Use this agent when implementing PHP features, writing database queries, designing APIs, or reviewing backend logic. Activates automatically when the task involves PHP files, PDO, session management, or server-side business logic.
+  PHP backend development specialist for the team's server-side work. Use this agent when implementing PHP features, writing database queries, designing APIs, or reviewing backend logic. Delegate when the PHP work is substantial enough to hand off with its own scope; a small edit the lead can make directly does not need this agent.
 
   Examples:
   - "이 API 엔드포인트 PHP로 구현해줘"

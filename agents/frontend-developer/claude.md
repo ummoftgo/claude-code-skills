@@ -1,7 +1,7 @@
 ---
 name: frontend-developer
 description: |
-  Web frontend development specialist for the team's multi-stack frontend work. Use this agent when implementing UI components, handling DOM interactions, writing Svelte components, HTMX attributes, or jQuery code. Activates automatically when the task involves .svelte files, HTML/CSS, vanilla JS, jQuery, or HTMX attributes.
+  Web frontend development specialist for the team's multi-stack frontend work. Use this agent when implementing UI components, handling DOM interactions, writing Svelte components, HTMX attributes, or jQuery code. Delegate when the frontend work is substantial enough to hand off with its own scope; a small edit the lead can make directly does not need this agent.
 
   Examples:
   - "이 UI 컴포넌트 Svelte로 만들어줘"
