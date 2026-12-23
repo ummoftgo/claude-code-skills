@@ -320,7 +320,8 @@ try {
     } catch {
         Write-Host 'Actual symlink lifecycle skipped: Windows link privilege is unavailable.' -ForegroundColor Yellow
     } finally {
-        if (Test-Path -LiteralPath $probeTarget) { Remove-Item -LiteralPath $probeTarget -Force }
+        # Remove-Item prompts on a directory link in Windows PowerShell 5.1.
+        if (Test-Path -LiteralPath $probeTarget) { [IO.Directory]::Delete($probeTarget) }
     }
     if ($canCreateLink) {
         & $module { $script:RepositoryRoot = $args[0] } $localRepository
@@ -381,6 +382,18 @@ try {
     $afterConfig = Get-Content -LiteralPath $global.CodexConfig -Raw
     Assert-True ($afterConfig -match 'hooks\s*=\s*false') 'Codex hook state restored'
     Assert-True ($afterConfig -match 'other\s*=\s*true') 'unrelated TOML preserved'
+
+    # Codex records hook trust by position, so a reinstall must not move any entry.
+    $orderRoot = Join-Path $temporaryRoot 'profile-order'
+    New-Item -ItemType Directory -Path (Join-Path $orderRoot '.codex') -Force | Out-Null
+    $order = Get-InstallLayout -Scope global -Root $orderRoot
+    Assert-True (Install-WorkflowHook -Layout $order -Client codex) 'first hook install'
+    $orderJson = Get-Content -LiteralPath $order.CodexHooksFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $orderJson.hooks.UserPromptSubmit = @($orderJson.hooks.UserPromptSubmit) + @($foreignHook.hooks.UserPromptSubmit)
+    [IO.File]::WriteAllText($order.CodexHooksFile, ($orderJson | ConvertTo-Json -Depth 10))
+    Assert-True (Install-WorkflowHook -Layout $order -Client codex) 'hook reinstall'
+    $orderEntries = @((Get-Content -LiteralPath $order.CodexHooksFile -Raw -Encoding UTF8 | ConvertFrom-Json).hooks.UserPromptSubmit)
+    Assert-True ($orderEntries.Count -eq 2 -and $orderEntries[1].hooks[0].command -eq 'foreign.exe') 'reinstall keeps hook order'
 
     # Invalid Claude JSON rolls back the new hook file and manifest entry.
     $rollbackRoot = Join-Path $temporaryRoot 'rollback'

@@ -97,6 +97,17 @@ class WorkflowHookConfigTest(unittest.TestCase):
         )
         self.assertNotIn("matcher", managed_entry)
 
+    def test_reinstall_keeps_every_hook_in_place(self) -> None:
+        managed = workflow_hook_config.managed_command(self.managed_hook)
+        entries = [hook_entry("first"), hook_entry(managed), hook_entry("last")]
+        self.write_settings(entries)
+        workflow_hook_config.install_hook(self.settings, self.managed_hook)
+        self.assertEqual(self.read_entries(), entries)
+
+        self.write_settings([*entries, hook_entry(managed)])
+        workflow_hook_config.install_hook(self.settings, self.managed_hook)
+        self.assertEqual(self.read_entries(), entries)
+
     def test_remove_deletes_only_exact_managed_hook(self) -> None:
         managed = workflow_hook_config.managed_command(self.managed_hook)
         self.write_settings(

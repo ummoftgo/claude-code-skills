@@ -179,7 +179,10 @@ def _is_managed_hook(hook: Any, command: str) -> bool:
     return isinstance(hook, dict) and hook.get("command") == command
 
 
-def _without_managed(entries: list[Any], command: str) -> tuple[list[Any], bool]:
+def _without_managed(
+    entries: list[Any], command: str, replacement: dict[str, Any] | None = None
+) -> tuple[list[Any], bool]:
+    """Drop the managed hook, or put replacement where it first appears."""
     cleaned: list[Any] = []
     changed = False
     for entry in entries:
@@ -188,13 +191,18 @@ def _without_managed(entries: list[Any], command: str) -> tuple[list[Any], bool]
             cleaned.append(entry)
             continue
 
-        kept = [hook for hook in nested if not _is_managed_hook(hook, command)]
-        removed_managed = len(kept) != len(nested)
-        if removed_managed:
-            changed = True
-        if not removed_managed:
+        if not any(_is_managed_hook(hook, command) for hook in nested):
             cleaned.append(entry)
-        elif kept:
+            continue
+
+        kept = []
+        for hook in nested:
+            if not _is_managed_hook(hook, command):
+                kept.append(hook)
+            elif replacement is not None and not changed:
+                kept.append(replacement)
+            changed = changed or _is_managed_hook(hook, command)
+        if kept:
             updated = dict(entry)
             updated["hooks"] = kept
             cleaned.append(updated)
@@ -816,17 +824,11 @@ def install_hook(
     assert hooks is not None
 
     command = managed_command(hook_path)
-    cleaned, _ = _without_managed(entries, command)
-    new_entry: dict[str, Any] = {
-        "hooks": [
-            {
-                "type": "command",
-                "command": command,
-                "timeout": 5,
-            }
-        ]
-    }
-    cleaned.append(new_entry)
+    managed = {"type": "command", "command": command, "timeout": 5}
+    # Codex records hook trust by position, so moving an entry untrusts every hook after it.
+    cleaned, found = _without_managed(entries, command, managed)
+    if not found:
+        cleaned.append({"hooks": [managed]})
     hooks[EVENT] = cleaned
     _atomic_write_resolved(settings_path, resolved_path, data)
 

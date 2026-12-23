@@ -685,16 +685,21 @@ function Update-HookJson {
     }
     $entries = @($data.hooks.UserPromptSubmit)
     $cleaned = New-Object System.Collections.Generic.List[object]
+    # Codex는 훅 신뢰를 위치로 기록하므로, 이미 있는 항목은 옮기지 않고 첫 자리에 둔다.
+    $placed = $false
     foreach ($entry in $entries) {
         if ($null -eq $entry -or $null -eq $entry.PSObject.Properties['hooks']) { $cleaned.Add($entry); continue }
-        $kept = @($entry.hooks | Where-Object { -not (Test-HookMatches $_ $Client $HookPath) })
+        $kept = @(foreach ($hook in @($entry.hooks)) {
+            if (-not (Test-HookMatches $hook $Client $HookPath)) { $hook }
+            elseif ($Action -eq 'install' -and -not $placed) { $placed = $true; $hook }
+        })
         if ($kept.Count -eq @($entry.hooks).Count) { $cleaned.Add($entry) }
         elseif ($kept.Count -gt 0) {
             $entry.hooks = $kept
             $cleaned.Add($entry)
         }
     }
-    if ($Action -eq 'install') {
+    if ($Action -eq 'install' -and -not $placed) {
         $cleaned.Add([pscustomobject][ordered]@{ hooks = @((Get-ManagedWindowsHook $Client $HookPath)) })
     }
     if ($cleaned.Count -gt 0) { $data.hooks.UserPromptSubmit = [object[]]$cleaned.ToArray() }
