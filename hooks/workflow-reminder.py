@@ -5,7 +5,7 @@ Skill selection principle (invariant): this hook reminds only about workflows wh
 cost of being missed is high — authority, work state, and structural decision
 boundaries (plan-and-build, evidence-first-review, safe-checkpoint). Skills that are
 "how to carry out the work" methodologies, such as systematic-debugging, are left to
-description-based automatic skill selection; their trigger phrasing ("fix this") is
+the client's automatic skill selection; their trigger phrasing ("fix this") is
 indistinguishable from ordinary requests, so hooking them produces false positives.
 Adding a workflow here requires clearing that bar, not just being useful.
 
@@ -164,6 +164,8 @@ AUTOMATED_PROMPTS = (
         r"The summary below covers the earlier portion",
     ),
     (r"Another Claude session sent a message", r"<(?:teammate|agent)-message "),
+    # A background task's notice. Words typed after it are the user's, so it must end there.
+    (r"<task-notification>\s", r"</task-notification>\s*(?:<system-reminder>|\Z)"),
     (r"Here is a note offered by a side agent:\s*> ", " · "),
     (
         r"You are an independent second-opinion reviewer from a different model family",

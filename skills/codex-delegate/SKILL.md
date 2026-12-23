@@ -14,6 +14,12 @@ Two rules apply to every invocation:
   (`codex -a never exec ...`), never after it.
 - Never pass `--dangerously-bypass-approvals-and-sandbox` — it disables sandboxing.
 
+Model and effort come from the user's `config.toml`; leave them alone, with one exception. When
+`model_reasoning_effort` there is `persistent`, add `--effort high` after `exec` (or `exec
+review`) unless the user asked for a persistent run. Persistent mode tells Codex to keep improving
+the result for hours, which suits an open-ended session but not a delegated call that someone is
+waiting on. On a codex-cli without `--effort`, use `-c model_reasoning_effort=high`.
+
 ## Mode 1: Review (read-only)
 
 Use Codex's native reviewer. It resolves the diff from git itself, so **never

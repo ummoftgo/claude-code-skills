@@ -264,6 +264,11 @@ class WorkflowReminderTest(unittest.TestCase):
             "새 기능 구현 계획을 수정 없이 검토했습니다.\n</agent-message>",
             "Here is a note offered by a side agent:\n\n> Heads up · 새 기능을 구현하면서 "
             "검토 없이 파일을 수정하지 말라는 제약이 빠졌습니다.",
+            "<task-notification>\n<task-id>b1</task-id>\n<summary>파일을 수정하지 말고 검토 "
+            "completed</summary>\n</task-notification>",
+            "<task-notification>\n<summary>Security review found an issue</summary>\n"
+            "</task-notification>\n<system-reminder>\nReview it. Do not modify files.\n"
+            "</system-reminder>",
         ):
             with self.subTest(prompt=prompt[:40]):
                 self.assert_silent(prompt)
@@ -271,6 +276,8 @@ class WorkflowReminderTest(unittest.TestCase):
     def test_a_person_opening_like_a_template_is_still_heard(self) -> None:
         for prompt in (
             "Review this change for security vulnerabilities. Do not modify files.",
+            "<task-notification>\n<summary>done</summary>\n</task-notification>\n"
+            "이 결과를 수정하지 말고 검토해줘.",
             "리뷰봇 프롬프트의 'stdin의 <context> 블록' 문구가 맞는지 수정하지 말고 검토해줘.",
             "This session is being continued from a previous conversation that ran out of "
             "context. 그 요약을 수정하지 말고 검토해줘.",

@@ -87,3 +87,14 @@ Claude 서브에이전트(조건부 승인)와 Codex(보류)가 독립으로 재
 - 새 `codex exec` 세션은 `api.anthropic.com`은 통과했지만 Claude CLI가 원격 측정 호스트(`http-intake.logs.us5.datadoghq.com`)에 접속하려다 샌드박스에 막혀 프로세스가 끊겼다.
 - `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`을 붙이니 README 첫 줄을 3.2초에 exit 0으로 받았다. `claude-delegate`와 `branch-merge-review`의 명령에 이 변수를 넣었다.
 - Codex 리드 방향 전체 실측: 새 Codex 세션이 결함 저장소에서 9,172자 교차 검토 프롬프트를 `claude -p`에 넘겨 60.7초에 exit 0, SQL 인젝션 Critical·반사형 XSS High를 받았고 대상 저장소는 그대로였다.
+
+## GPT-6.3 Astra·Opus 5.6 점검 (2026-12-23)
+
+codex-cli 0.180.0, Claude Code 2.1.357 기준. 스킬은 저장소 사본을 임시 HOME에 두고, 결함 저장소 사본에서 실행했다.
+
+- Codex CLI 0.176.0부터 스킬 설명이 초기 목록에서 빠진다(`omit_skill_descriptions` 기본 true). 스킬 이름을 적지 않은 요청 9개를 6.3 Astra에서 설명 유무로 돌리니 모두 맞는 스킬을 골랐다. 훅과 메모리를 끄면 6.3 Astra·6.2 Sol 모두 재검토 요청만 흔들렸다: `evidence-first-review` 선택이 설명 없음 8회 중 3회, 설명 있음 4회 중 4회, 설명 없음+훅 8회 중 8회. README에 적고 스킬 이름은 바꾸지 않았다.
+- 사용자 Codex 세션 기록에서는 0.176.0 이후 자동 선택이 크게 줄었다(대화형 `plan-and-build` 41/146 → 5/87, `safe-checkpoint` 54/146 → 1/87). 위 실험에서는 재현되지 않아 작업 구성 차이로 보이지만 확정하지 못했다.
+- `persistent` 강도: `codex exec`가 사용자 기본값을 물려받는다. 대기 지점 4회(persistent 2, high 2)와 수정 범위 4회 모두 지켰고, 시간은 같은 커밋 리뷰 54초 대 33초, 한 줄 수정 84·30초 대 22·23초였다. 위임 호출에는 고정 강도를 쓰도록 `codex-delegate`·`branch-merge-review`에 적었다. 큰 diff에서의 소요 시간은 재지 않았다.
+- `claude-delegate` 명령은 Opus 5.6에서 38초에 exit 0, SQLi Critical·XSS High. `--restricted`가 사용자 설정을 무시해 모델·강도가 CLI 기본값이라는 점을 적었다.
+- Claude 쪽 같은 요청 9개: Fable 5.2는 9/9, Opus 5.6은 8/9였고 빠진 디버깅 요청은 두 번 더 돌려 두 번 다 골랐다. 홈에 설치된 10월 사본으로 확인한 값이다.
+- 훅: 11월 19일 이후 입력에서 `<task-notification>` 알림에 안내가 붙었다(실제 발동 10건) → 자동 입력에 추가. 알림 뒤에 사람이 쓴 글이 있으면 안내한다. Codex guardian 세션 355건에는 훅이 돌지 않아 처리하지 않았다.
