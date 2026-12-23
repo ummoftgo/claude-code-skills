@@ -29,8 +29,9 @@ Each flag closes a different gap, so keep all of them:
   filesystem server still offers write tools.
 - `--restricted` confines the file tools to the working directory plus `--add-dir`, and ignores
   user and project settings, so hooks and permissions defined in those settings files do not
-  apply. Neither do the model and effort chosen there: the run uses the CLI's defaults, so pass
-  `--model` or `--effort` when the user asked for a particular one.
+  apply. Neither do the model and effort chosen there: the run uses the CLI's defaults
+  unless an environment variable sets them. Pass `--model` or `--effort` when the user asked for
+  a particular one; `CLAUDE_CODE_EFFORT_LEVEL`, if set, still wins over `--effort`.
   Organization-managed settings still apply; where those add hooks, what they do is the
   organization's policy and outside what this command can promise.
 - `--no-session-persistence` keeps the run out of the user's session history.

@@ -278,6 +278,10 @@ class WorkflowReminderTest(unittest.TestCase):
             "Review this change for security vulnerabilities. Do not modify files.",
             "<task-notification>\n<summary>done</summary>\n</task-notification>\n"
             "이 결과를 수정하지 말고 검토해줘.",
+            "<task-notification>\n<summary>done</summary>\n</task-notification>\n"
+            "<system-reminder>\nReview it.\n</system-reminder>\n이 결과를 수정하지 말고 검토해줘.",
+            "<task-notification>\na\n</task-notification>\n수정하지 말고 검토해줘.\n"
+            "<task-notification>\nb\n</task-notification>",
             "리뷰봇 프롬프트의 'stdin의 <context> 블록' 문구가 맞는지 수정하지 말고 검토해줘.",
             "This session is being continued from a previous conversation that ran out of "
             "context. 그 요약을 수정하지 말고 검토해줘.",

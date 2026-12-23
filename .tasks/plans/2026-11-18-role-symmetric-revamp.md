@@ -97,4 +97,4 @@ codex-cli 0.180.0, Claude Code 2.1.357 기준. 스킬은 저장소 사본을 임
 - `persistent` 강도: `codex exec`가 사용자 기본값을 물려받는다. 대기 지점 4회(persistent 2, high 2)와 수정 범위 4회 모두 지켰고, 시간은 같은 커밋 리뷰 54초 대 33초, 한 줄 수정 84·30초 대 22·23초였다. 위임 호출에는 고정 강도를 쓰도록 `codex-delegate`·`branch-merge-review`에 적었다. 큰 diff에서의 소요 시간은 재지 않았다.
 - `claude-delegate` 명령은 Opus 5.6에서 38초에 exit 0, SQLi Critical·XSS High. `--restricted`가 사용자 설정을 무시해 모델·강도가 CLI 기본값이라는 점을 적었다.
 - Claude 쪽 같은 요청 9개: Fable 5.2는 9/9, Opus 5.6은 8/9였고 빠진 디버깅 요청은 두 번 더 돌려 두 번 다 골랐다. 홈에 설치된 10월 사본으로 확인한 값이다.
-- 훅: 11월 19일 이후 입력에서 `<task-notification>` 알림에 안내가 붙었다(실제 발동 10건) → 자동 입력에 추가. 알림 뒤에 사람이 쓴 글이 있으면 안내한다. Codex guardian 세션 355건에는 훅이 돌지 않아 처리하지 않았다.
+- 훅: 11월 19일 이후 입력에서 `<task-notification>` 알림에 안내가 붙었다(실제 발동 10건) → 자동 입력에 추가. 알림 블록 밖에 사람이 쓴 글이 있으면 안내한다(Codex 검토 지적으로 블록 사이·뒤의 글까지 확인). Codex guardian 세션 355건에는 훅이 돌지 않아 처리하지 않았다.

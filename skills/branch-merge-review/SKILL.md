@@ -354,7 +354,7 @@ printf '%s' "$peer_prompt" | CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
   > "$outdir/peer-review.md" 2> "$outdir/peer-review.err.txt"
 ```
 
-When the user's Codex default effort is `persistent`, add `--effort high` after `exec` as `codex-delegate` describes: this pass has a 30-minute limit.
+When the user's Codex default effort is `persistent`, add `--effort high` after `exec` as `codex-delegate` describes, unless they asked for a persistent run; the 30-minute limit below applies either way.
 
 Follow the delegate skill installed for the lead — `codex-delegate` on Claude, `claude-delegate` on Codex — for the run directory, result collection, and failure handling: findings on stdout, diagnosis on stderr, run directory outside the repository and removed either way. Run it in the background with the client's own mechanism. When the run directory is removed on exit, read the findings from the background command's output, not from the file. Judge progress by the stderr file growing. If stderr stops growing for 10 minutes, or the run passes 30 minutes, kill it by PID and treat the pass as incomplete.
 

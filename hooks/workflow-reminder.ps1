@@ -139,8 +139,8 @@ $selectiveGitIntent = New-WorkflowRegex (
 $automatedPrompts = @(
     @('This session is being continued from a previous conversation that ran out of context', 'The summary below covers the earlier portion'),
     @('Another Claude session sent a message', '<(?:teammate|agent)-message '),
-    # A background task's notice. Words typed after it are the user's, so it must end there.
-    @('<task-notification>\s', '</task-notification>\s*(?:<system-reminder>|\z)'),
+    # A background task's notice: nothing but such blocks, since any other words are the user's.
+    @('<task-notification>', '\A(?:<(task-notification|system-reminder)>(?:(?!</\1>)[\s\S])*</\1>\s*)+\z'),
     @('Here is a note offered by a side agent:\s*> ', ' · '),
     @('You are an independent second-opinion reviewer from a different model family', 'TRUST AND WRITE STATE'),
     @('Review this change for security vulnerabilities\.', 'Changed files \(you may Read these'),

@@ -355,11 +355,11 @@ Codex 세션에서 Claude를 호출하려면 Codex 권한 프로필이 `api.anth
 | [Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) | Opus 5.5용 지시문을 그대로 씁니다. 문체 규칙을 문자 그대로 따르고, 다른 에이전트의 경고를 규칙으로 받아 필요 이상 멈출 수 있습니다. |
 | [Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) | 기존 지시문이 그대로 동작합니다. 텍스트만 있는 턴 종료를 완료로 보지 않고, 단계의 완료 조건을 미리 적습니다. |
 
-API 대화 이력·캐시·추론 강도는 실행 클라이언트가 관리하므로 이 저장소의 훅에서 바꾸지 않습니다. 모델과 추론 강도는 고정하지 않습니다. 예외는 하나로, Codex 기본 강도가 `persistent`이면 위임 호출에만 `--effort high`를 붙입니다. `claude-delegate`는 사용자 설정을 읽지 않는 격리 모드로 돌아 Claude CLI의 기본 모델과 강도를 씁니다. 이 대조는 구성 검토이며, 모델의 성능·비용을 실측한 비교 결과는 아닙니다.
+API 대화 이력·캐시·추론 강도는 실행 클라이언트가 관리하므로 이 저장소의 훅에서 바꾸지 않습니다. 모델과 추론 강도는 고정하지 않습니다. 예외는 하나로, Codex 기본 강도가 `persistent`이면 사용자가 그 모드를 요청하지 않은 한 위임 호출에만 `--effort high`를 붙입니다. `claude-delegate`는 사용자 설정 파일을 읽지 않는 격리 모드로 돌아, 환경변수로 지정하지 않았다면 Claude CLI의 기본 모델과 강도를 씁니다. 이 대조는 구성 검토이며, 모델의 성능·비용을 실측한 비교 결과는 아닙니다.
 
 ### Codex의 스킬 자동 선택
 
-Codex CLI는 0.176.0부터 스킬 설명을 초기 목록에서 빼고 이름과 위치만 싣습니다([공식 문서](https://learn.chatgpt.com/docs/build-skills)). 이 저장소의 스킬은 대부분 이름만으로도 선택되지만, `evidence-first-review`는 이름에 재검토·승인 용도가 드러나지 않아 놓치는 경우가 있습니다. 워크플로우 훅을 함께 설치하면 "수정하지 마" 같은 표현이 있는 요청에서 이 스킬을 안내합니다. 설명까지 싣게 하려면 `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 넣고 Codex를 다시 시작합니다. 설치된 모든 스킬의 설명이 매 세션 컨텍스트에 들어갑니다.
+Codex CLI는 0.176.0부터 스킬 설명을 초기 목록에서 빼고 이름과 위치만 싣습니다([공식 문서](https://learn.chatgpt.com/docs/build-skills)). 이 저장소의 스킬은 대부분 이름만으로도 선택되지만, `evidence-first-review`는 이름에 재검토·승인 용도가 드러나지 않아 놓치는 경우가 있습니다. 워크플로우 훅을 함께 설치하면 "수정하지 마" 같은 표현이 있는 요청에서 이 스킬을 안내합니다. 설명까지 싣게 하려면 `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 넣고 Codex를 다시 시작합니다. 설명이 매 세션 컨텍스트를 차지하며, 목록 한도(기본 컨텍스트의 2%)를 넘으면 설명이 줄거나 일부 스킬이 빠질 수 있습니다.
 
 ## 훅과 재시작
 
